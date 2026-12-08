@@ -34,15 +34,17 @@ export default {
     return new Response("ok", { headers: CORS });
   },
 
-  // Runs every minute.
+  // Wakes every minute (the fastest Cloudflare allows), then waits for the exact second of each reminder due in the next minute.
   async scheduled(_e, env) {
     const now = Date.now();
     await env.DB.prepare("DELETE FROM reminders WHERE at < ?").bind(now - 24 * 3600e3).run();   // too old to matter
-    const { results } = await env.DB.prepare("SELECT DISTINCT endpoint FROM reminders WHERE at <= ? LIMIT 40").bind(now).all();   // 40: the free plan allows ~50 outgoing requests per run
-    for (const { endpoint } of results) {
+    const { results } = await env.DB.prepare("SELECT endpoint, at FROM reminders WHERE at <= ? ORDER BY at LIMIT 40").bind(now + 60000).all();   // 40: the free plan allows ~50 outgoing requests per run
+    for (const { endpoint, at } of results) {
+      const wait = at - Date.now();
+      if (wait > 0) await new Promise((r) => setTimeout(r, wait));   // waiting costs no CPU time
       let res; try { res = await push(env, endpoint); } catch { continue; }   // try again next minute
       if (res.status === 404 || res.status === 410) await env.DB.prepare("DELETE FROM reminders WHERE endpoint = ?").bind(endpoint).run();   // phone unsubscribed
-      else if (res.ok) await env.DB.prepare("DELETE FROM reminders WHERE endpoint = ? AND at <= ?").bind(endpoint, now).run();
+      else if (res.ok) await env.DB.prepare("DELETE FROM reminders WHERE endpoint = ? AND at <= ?").bind(endpoint, at).run();
     }
   },
 };

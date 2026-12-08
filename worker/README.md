@@ -18,6 +18,7 @@ Du skal bruge en gratis Cloudflare-konto (cloudflare.com) og Node. Kør i mappen
 `node test-vapid.mjs` tjekker, at det signerede token er gyldigt.
 
 ## Gode at vide
-- Påmindelsen kan komme op til ét minut for sent (serveren tjekker hvert minut).
+- Serveren vågner hvert minut og venter til det præcise sekund, så påmindelsen kommer til tiden (typisk inden for få sekunder).
 - iPhone: virker kun, når appen er lagt på hjemmeskærmen (Safari → Del → Føj til hjemmeskærm), iOS 16.4 eller nyere.
 - Gratis-planen rækker til mange brugere; ca. 40 telefoner kan få push pr. minut.
+
