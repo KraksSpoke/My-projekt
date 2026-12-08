@@ -1,7 +1,7 @@
 <title>Tickbox</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Arimo:wght@700&family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@300;400&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Arimo:wght@400;700&family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@300;400&display=swap">
 <style>
 /* Layout: one quiet column — large mono clock with a progress ring, a single pill input, a segmented filter, a borderless list */
 :root {
@@ -37,7 +37,7 @@ header { display: flex; align-items: center; justify-content: space-between; gap
 .ring { --p: 0; flex: none; width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center;
   background: conic-gradient(var(--accent) calc(var(--p) * 1%), var(--faint) 0); transition: --p .4s; }
 .ring > div { width: 64px; height: 64px; border-radius: 50%; background: var(--bg); display: grid; place-content: center; text-align: center;
-  font-family: var(--mono); font-size: .8rem; color: var(--muted); font-variant-numeric: tabular-nums; line-height: 1.15; }
+  font-family: "Arimo", Arial, "Liberation Sans", sans-serif; font-size: .8rem; color: var(--muted); font-variant-numeric: tabular-nums; line-height: 1.15; }
 .ring b { font-weight: 400; font-size: 1.15rem; color: var(--fg); }
 
 form.add { display: flex; align-items: center; gap: 6px; background: var(--surface); border-radius: 16px; padding: 6px 6px 6px 18px; box-shadow: var(--shadow); flex-wrap: wrap; }
