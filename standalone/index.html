@@ -63,6 +63,14 @@ form.add:focus-within { box-shadow: var(--shadow), 0 0 0 2px var(--accent); }
 .when { display: flex; gap: 4px; }
 .when input { border: 0; background: var(--bg); color: var(--muted); font: inherit; font-family: var(--mono); font-size: .78rem; border-radius: 10px; padding: 8px 8px; outline: none; }
 .when input:focus-visible { color: var(--fg); box-shadow: 0 0 0 2px var(--accent); }
+/* Empty date/time boxes show a plain "Date" / "Time" label instead of the browser's format hint */
+.field { position: relative; display: inline-flex; }
+.field input { width: 100%; }
+.field::before { content: attr(data-label); position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--muted); font-family: var(--sans); font-size: .85rem; pointer-events: none; display: none; }
+.field.blank::before { display: block; }
+.field.blank:focus-within::before { display: none; }
+.field.blank input:not(:focus) { color: transparent; }
+.field.blank input:not(:focus)::-webkit-datetime-edit { color: transparent; }
 .remind { display: flex; gap: 4px; }
 .remind select, .remind > input { border: 0; background: var(--bg); color: var(--muted); font: inherit; font-size: .78rem; border-radius: 10px; padding: 8px; outline: none; }
 .remind select:focus-visible, .remind > input:focus-visible { color: var(--fg); box-shadow: 0 0 0 2px var(--accent); }
@@ -134,6 +142,8 @@ li:hover .del, .del:focus-visible { opacity: 1; }
   #newText { flex: 1 1 100%; font-size: 16px; padding: 12px 14px; background: var(--bg); border-radius: 12px; }
   .when { flex: 1; }
   .when input { flex: 1; min-width: 0; font-size: 16px; padding: 10px; }
+  .when .field { flex: 1; min-width: 0; }
+  .field::before { font-size: 15px; left: 12px; }
   .remind { flex: 1 1 100%; order: 5; }
   .remind select, .remind > input { flex: 1; min-width: 0; font-size: 16px; padding: 10px; }
   .rep { font-size: 15px; padding: 0 12px; }
@@ -166,8 +176,8 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   <form class="add" id="addForm" autocomplete="off">
     <input type="text" id="newText" placeholder="What needs doing?" aria-label="New task" maxlength="300">
     <div class="when">
-      <input type="date" id="newDue" aria-label="Due date (optional)">
-      <input type="time" id="newTime" aria-label="Due time (optional)">
+      <label class="field" data-label="Date"><input type="date" id="newDue" aria-label="Due date (optional)"></label>
+      <label class="field" data-label="Time"><input type="time" id="newTime" aria-label="Due time (optional)"></label>
     </div>
     <div class="remind">
       <select id="newRemind" aria-label="Reminder">
@@ -205,6 +215,10 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 
 <script>
 const $ = (id) => document.getElementById(id);
+// Mark empty date/time boxes so they show their "Date" / "Time" label
+function syncEmpty() { document.querySelectorAll(".field").forEach(f => f.classList.toggle("blank", !f.querySelector("input").value)); }
+document.querySelectorAll(".field input").forEach(i => { i.addEventListener("input", syncEmpty); i.addEventListener("change", syncEmpty); i.addEventListener("blur", syncEmpty); });
+syncEmpty();
 let tasks = [];            // {id, text, done, due, time, created}
 let filter = "all";
 let store = null;          // {update, remove} backend
@@ -450,7 +464,7 @@ $("addForm").onsubmit = (e) => {
   if (daily) Object.assign(t, { repeat: "daily", remindOffset, remindClock });
   tasks.push(t); render();
   store.update(t).catch(fail);
-  $("newText").value = ""; $("newDue").value = ""; $("newTime").value = ""; $("newText").focus();
+  $("newText").value = ""; $("newDue").value = ""; $("newTime").value = ""; syncEmpty(); $("newText").focus();
   $("newRemind").value = ""; $("newRemindAt").value = ""; $("newRemindAt").hidden = true; $("newRemind").classList.remove("on"); $("newDaily").checked = false;
   $("note").textContent = remindAt && remindAt < Date.now() ? "That reminder time has already passed, so it shows right away." : "Saved on this device.";
   if (remindAt) askPermission();   // asked while the tap is still fresh

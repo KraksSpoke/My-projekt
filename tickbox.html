@@ -47,6 +47,14 @@ form.add:focus-within { box-shadow: var(--shadow), 0 0 0 2px var(--accent); }
 .when { display: flex; gap: 4px; }
 .when input { border: 0; background: var(--bg); color: var(--muted); font: inherit; font-family: var(--mono); font-size: .78rem; border-radius: 10px; padding: 8px 8px; outline: none; }
 .when input:focus-visible { color: var(--fg); box-shadow: 0 0 0 2px var(--accent); }
+/* Empty date/time boxes show a plain "Date" / "Time" label instead of the browser's format hint */
+.field { position: relative; display: inline-flex; }
+.field input { width: 100%; }
+.field::before { content: attr(data-label); position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--muted); font-family: var(--sans); font-size: .85rem; pointer-events: none; display: none; }
+.field.blank::before { display: block; }
+.field.blank:focus-within::before { display: none; }
+.field.blank input:not(:focus) { color: transparent; }
+.field.blank input:not(:focus)::-webkit-datetime-edit { color: transparent; }
 .go { width: 40px; height: 40px; flex: none; border: 0; border-radius: 12px; background: var(--fg); color: var(--bg); display: grid; place-items: center; cursor: pointer; transition: transform .15s; }
 .go:hover { transform: translateY(-1px); }
 .go svg { width: 18px; height: 18px; }
@@ -95,6 +103,8 @@ li:hover .del, .del:focus-visible { opacity: 1; }
   #newText { flex: 1 1 100%; font-size: 16px; padding: 12px 14px; background: var(--bg); border-radius: 12px; }
   .when { flex: 1; }
   .when input { flex: 1; min-width: 0; font-size: 16px; padding: 10px; }
+  .when .field { flex: 1; min-width: 0; }
+  .field::before { font-size: 15px; left: 12px; }
   .go { width: 46px; height: 46px; border-radius: 14px; }
   .controls { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); padding-block: 6px; }
   .seg { flex: 1; } .chip { flex: 1; padding: 9px 0; }
@@ -122,8 +132,8 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   <form class="add" id="addForm" autocomplete="off">
     <input type="text" id="newText" placeholder="What needs doing?" aria-label="New task" maxlength="300">
     <div class="when">
-      <input type="date" id="newDue" aria-label="Due date (optional)">
-      <input type="time" id="newTime" aria-label="Due time (optional)">
+      <label class="field" data-label="Date"><input type="date" id="newDue" aria-label="Due date (optional)"></label>
+      <label class="field" data-label="Time"><input type="time" id="newTime" aria-label="Due time (optional)"></label>
     </div>
     <button class="go" type="submit" aria-label="Add task"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
   </form>
@@ -144,6 +154,10 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 
 <script>
 const $ = (id) => document.getElementById(id);
+// Mark empty date/time boxes so they show their "Date" / "Time" label
+function syncEmpty() { document.querySelectorAll(".field").forEach(f => f.classList.toggle("blank", !f.querySelector("input").value)); }
+document.querySelectorAll(".field input").forEach(i => { i.addEventListener("input", syncEmpty); i.addEventListener("change", syncEmpty); i.addEventListener("blur", syncEmpty); });
+syncEmpty();
 let tasks = [];            // {id, text, done, due, time, created}
 let filter = "all";
 let store = null;          // {update, remove} backend
@@ -265,7 +279,7 @@ $("addForm").onsubmit = (e) => {
   const t = { id: Math.random().toString(36).slice(2, 10) + Date.now().toString(36), text, done: false, due, time, created: Date.now() };
   tasks.push(t); render();
   store.update(t).catch(fail);
-  $("newText").value = ""; $("newDue").value = ""; $("newTime").value = ""; $("newText").focus();
+  $("newText").value = ""; $("newDue").value = ""; $("newTime").value = ""; syncEmpty(); $("newText").focus();
 };
 document.querySelectorAll(".chip").forEach(c => c.onclick = () => {
   filter = c.dataset.f;
