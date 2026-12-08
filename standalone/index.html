@@ -15,7 +15,11 @@
 <meta name="apple-mobile-web-app-title" content="Tickbox">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Arimo:wght@400;700&family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@300;400&display=swap">
+<script>try { if (JSON.parse(localStorage.getItem("tickbox-dys"))) document.documentElement.dataset.dys = ""; } catch {}   // before first paint, so the font doesn't flash</script>
 <style>
+/* Dyslexia-friendly option: OpenDyslexic (free, SIL Open Font License) from jsDelivr, fetched only when the Aa button is on */
+@font-face { font-family: "OpenDyslexic"; font-weight: 400; font-display: swap; src: url("https://cdn.jsdelivr.net/npm/open-dyslexic@1.0.3/woff/OpenDyslexic-Regular.woff") format("woff"); }
+@font-face { font-family: "OpenDyslexic"; font-weight: 700; font-display: swap; src: url("https://cdn.jsdelivr.net/npm/open-dyslexic@1.0.3/woff/OpenDyslexic-Bold.woff") format("woff"); }
 /* Layout: one quiet column — large clock with a progress ring, a row of circles, an add form (a bottom sheet behind a + button on phones), a segmented filter, a borderless list */
 :root {
   /* One dark theme: #161F39 page, #1F1639 cards, #163039 lines and tracks, white text */
@@ -33,6 +37,8 @@
   --mono: "Geist Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
   color-scheme: dark;
 }
+:root[data-dys] { --sans: "OpenDyslexic", "Geist", "Segoe UI", system-ui, sans-serif; --mono: "OpenDyslexic", ui-monospace, Consolas, monospace; }
+:root[data-dys] body { letter-spacing: .02em; word-spacing: .06em; line-height: 1.6; }   /* the clock and ring numbers keep Arimo */
 * { box-sizing: border-box; }
 :root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
 [hidden] { display: none !important; }
@@ -46,6 +52,9 @@ header { display: flex; align-items: center; justify-content: space-between; gap
 .clock { display: block; font-family: "Arimo", Arial, "Liberation Sans", sans-serif; font-weight: 700; font-size: clamp(2.6rem, 11vw, 3.8rem); line-height: 1; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
 .date { color: var(--muted); margin-top: 10px; font-size: .95rem; }
 
+.side { flex: none; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.dys { border: 1.5px solid var(--edge); background: var(--faint); color: var(--fg); font: inherit; font-size: .8rem; font-weight: 600; border-radius: 999px; padding: 3px 14px; cursor: pointer; }
+.dys[aria-pressed="true"] { border-color: var(--fg); }
 .ring { --p: 0; flex: none; width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center;
   background: conic-gradient(var(--accent) calc(var(--p) * 1%), var(--faint) 0); }
 .ring > div { width: 64px; height: 64px; border-radius: 50%; background: var(--bg); display: grid; place-content: center; text-align: center;
@@ -268,7 +277,10 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
       <time class="clock" id="clock"></time>
       <div class="date" id="today"></div>
     </div>
-    <div class="ring" id="progress" role="img" aria-label="Progress"><div><span><b id="doneCount">0</b></span><span>of <span id="totalCount">0</span></span></div></div>
+    <div class="side">
+      <div class="ring" id="progress" role="img" aria-label="Progress"><div><span><b id="doneCount">0</b></span><span>of <span id="totalCount">0</span></span></div></div>
+      <button class="dys" id="dys" type="button" aria-pressed="false" aria-label="Dyslexia-friendly font" title="Dyslexia-friendly font (OpenDyslexic)">Aa</button>
+    </div>
   </header>
 
   <nav class="circles" id="circleBar" aria-label="Circles"></nav>
@@ -355,6 +367,13 @@ const isPhone = () => matchMedia("(max-width: 600px)").matches;
 const lsGet = (k, fallback) => { try { const v = localStorage.getItem(k); return v === null ? fallback : JSON.parse(v); } catch { return fallback; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
 const lsDel = (k) => { try { localStorage.removeItem(k); } catch {} };
+const DYS_KEY = "tickbox-dys";   // the Aa button: OpenDyslexic on or off, remembered on this device
+const dysOn = () => document.documentElement.hasAttribute("data-dys");
+document.getElementById("dys").setAttribute("aria-pressed", dysOn());
+document.getElementById("dys").onclick = (e) => {
+  document.documentElement.toggleAttribute("data-dys");
+  e.currentTarget.setAttribute("aria-pressed", dysOn()); lsSet(DYS_KEY, dysOn());
+};
 const newId = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 
 // ---------- Codes and encryption ----------
