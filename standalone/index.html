@@ -63,6 +63,21 @@ form.add:focus-within { box-shadow: var(--shadow), 0 0 0 2px var(--accent); }
 .when { display: flex; gap: 4px; }
 .when input { border: 0; background: var(--bg); color: var(--muted); font: inherit; font-family: var(--mono); font-size: .78rem; border-radius: 10px; padding: 8px 8px; outline: none; }
 .when input:focus-visible { color: var(--fg); box-shadow: 0 0 0 2px var(--accent); }
+.remind { display: flex; gap: 4px; }
+.remind select, .remind input { border: 0; background: var(--bg); color: var(--muted); font: inherit; font-size: .78rem; border-radius: 10px; padding: 8px; outline: none; }
+.remind select:focus-visible, .remind input:focus-visible { color: var(--fg); box-shadow: 0 0 0 2px var(--accent); }
+.remind select.on { color: var(--accent); }
+.meta { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; flex: none; }
+.bell { display: inline-flex; align-items: center; gap: 3px; font-family: var(--mono); font-size: .72rem; color: var(--accent); white-space: nowrap; }
+.bell svg { width: 13px; height: 13px; }
+.bell.fired { color: var(--muted); opacity: .7; }
+.toast { position: fixed; left: 50%; transform: translateX(-50%); top: calc(16px + env(safe-area-inset-top, 0px)); z-index: 40; width: min(92vw, 420px);
+  display: flex; gap: 12px; align-items: center; background: var(--fg); color: var(--bg); border-radius: 14px; padding: 12px 14px; box-shadow: var(--shadow); }
+.toast b { display: block; font-weight: 600; }
+.toast span { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: .9rem; }
+.toast button { border: 0; background: transparent; color: inherit; font: inherit; font-size: .85rem; opacity: .75; cursor: pointer; padding: 6px; }
+.perm { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; font-size: .85rem; color: var(--muted); background: var(--surface); border-radius: 12px; padding: 10px 14px; box-shadow: var(--shadow); }
+.perm button { border: 0; background: var(--accent); color: var(--surface); font: inherit; font-weight: 500; border-radius: 8px; padding: 6px 12px; cursor: pointer; }
 .go { width: 40px; height: 40px; flex: none; border: 0; border-radius: 12px; background: var(--fg); color: var(--bg); display: grid; place-items: center; cursor: pointer; transition: transform .15s; }
 .go:hover { transform: translateY(-1px); }
 .go svg { width: 18px; height: 18px; }
@@ -111,6 +126,9 @@ li:hover .del, .del:focus-visible { opacity: 1; }
   #newText { flex: 1 1 100%; font-size: 16px; padding: 12px 14px; background: var(--bg); border-radius: 12px; }
   .when { flex: 1; }
   .when input { flex: 1; min-width: 0; font-size: 16px; padding: 10px; }
+  .remind { flex: 1 1 100%; order: 5; }
+  .remind select, .remind input { flex: 1; min-width: 0; font-size: 16px; padding: 10px; }
+  .wrap { padding-bottom: calc(200px + env(safe-area-inset-bottom, 0px)); }
   .go { width: 46px; height: 46px; border-radius: 14px; }
   .controls { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); padding-block: 6px; }
   .seg { flex: 1; } .chip { flex: 1; padding: 9px 0; }
@@ -142,6 +160,19 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
       <input type="date" id="newDue" aria-label="Due date (optional)">
       <input type="time" id="newTime" aria-label="Due time (optional)">
     </div>
+    <div class="remind">
+      <select id="newRemind" aria-label="Reminder">
+        <option value="">No reminder</option>
+        <option value="0">At due time</option>
+        <option value="5">5 min before</option>
+        <option value="15">15 min before</option>
+        <option value="30">30 min before</option>
+        <option value="60">1 hour before</option>
+        <option value="1440">1 day before</option>
+        <option value="custom">Pick a time…</option>
+      </select>
+      <input type="datetime-local" id="newRemindAt" aria-label="Reminder time" hidden>
+    </div>
     <button class="go" type="submit" aria-label="Add task"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
   </form>
 
@@ -154,10 +185,13 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     <button class="link" id="clearDone">Clear completed</button>
   </div>
 
+  <div class="perm" id="perm" hidden><span id="permText">Allow notifications so reminders can pop up.</span><button type="button" id="permBtn">Allow</button></div>
+
   <ul id="list" hidden></ul>
   <div class="empty" id="empty"><strong>Nothing here yet</strong>Type a task above and press Enter. Double-click a task to edit it.</div>
   <div class="note" id="note">Loading your tasks…</div>
 </div>
+<div class="toast" id="toast" role="alert" hidden><span><b>Reminder</b><span id="toastText"></span></span><button type="button" id="toastClose">Dismiss</button></div>
 
 <script>
 const $ = (id) => document.getElementById(id);
@@ -173,7 +207,79 @@ function tick() {
   $("clock").dateTime = now.toISOString();
   // Refresh overdue marks once a minute, unless a task is being edited
   if (now.getMinutes() !== lastMinute) { lastMinute = now.getMinutes(); if (!document.querySelector(".text input")) render(); }
+  checkReminders(now.getTime());
 }
+
+// --- Reminders ---
+const BELL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>';
+const canNotify = "Notification" in window;
+const pad = (n) => String(n).padStart(2, "0");
+const toLocalInput = (ms) => { const d = new Date(ms); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + "T" + pad(d.getHours()) + ":" + pad(d.getMinutes()); };
+
+// The moment a task is due: its date and time; a date with no time counts as 09:00
+function dueMs(due, time) {
+  if (!due) return null;
+  const [y, m, d] = due.split("-").map(Number);
+  const [hh, mm] = (time || "09:00").split(":").map(Number);
+  return new Date(y, m - 1, d, hh, mm).getTime();
+}
+function fmtRemind(ms) {
+  const d = new Date(ms), t = d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+  return toLocalInput(ms).slice(0, 10) === todayISO() ? t : d.toLocaleDateString(undefined, { month: "short", day: "numeric" }) + ", " + t;
+}
+
+function checkReminders(now) {
+  const due = tasks.filter(t => t.remindAt && !t.notified && !t.done && t.remindAt <= now);
+  if (!due.length) return;
+  for (const t of due) { t.notified = true; notify(t); }
+  store.update().catch(fail);
+  if (!document.querySelector(".text input")) render();
+}
+
+async function notify(t) {
+  const when = t.due ? fmtDue(t.due, t.time) : "";
+  showToast(t.text + (when ? " · " + when : ""));
+  if (!canNotify || Notification.permission !== "granted") return;
+  const opts = { body: when ? "Due " + when : "Reminder from Tickbox", tag: t.id, icon: "icon-192.png", badge: "icon-192.png", renotify: true };
+  try {
+    const reg = "serviceWorker" in navigator ? await navigator.serviceWorker.getRegistration() : null;
+    if (reg) await reg.showNotification(t.text, opts); else new Notification(t.text, opts);
+  } catch { try { new Notification(t.text, opts); } catch {} }
+}
+
+let toastTimer;
+function showToast(text) {
+  $("toastText").textContent = text;
+  $("toast").hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { $("toast").hidden = true; }, 15000);
+}
+$("toastClose").onclick = () => { $("toast").hidden = true; };
+
+function updatePerm() {
+  const anyReminder = tasks.some(t => t.remindAt && !t.done && !t.notified);
+  if (!canNotify) { $("perm").hidden = !anyReminder; $("permText").textContent = "This browser can't show notifications. Reminders appear here while the app is open."; $("permBtn").hidden = true; return; }
+  const p = Notification.permission;
+  $("perm").hidden = p === "granted" || !anyReminder;
+  $("permBtn").hidden = p === "denied";
+  $("permText").textContent = p === "denied"
+    ? "Notifications are blocked. Turn them on for this site in your browser settings to get reminders."
+    : "Allow notifications so reminders can pop up.";
+}
+async function askPermission() {
+  if (canNotify && Notification.permission === "default") { try { await Notification.requestPermission(); } catch {} }
+  updatePerm();
+}
+$("permBtn").onclick = askPermission;
+
+$("newRemind").onchange = () => {
+  const v = $("newRemind").value, custom = $("newRemindAt");
+  $("newRemind").classList.toggle("on", !!v);
+  custom.hidden = v !== "custom";
+  if (v === "custom" && !custom.value) {
+    const base = dueMs($("newDue").value || ($("newTime").value ? todayISO() : ""), $("newTime").value);
+    custom.value = toLocalInput(base && base > Date.now() ? base : Date.now() + 3600e3);
+  }
+};
 const todayISO = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
 
 function fmtDue(iso, time) {
@@ -201,6 +307,7 @@ function render() {
   $("progress").style.setProperty("--p", tasks.length ? Math.round(done / tasks.length * 100) : 0);
   $("progress").setAttribute("aria-label", done + " of " + tasks.length + " tasks done");
   $("clearDone").disabled = !done;
+  updatePerm();
 
   const shown = tasks
     .filter(t => filter === "all" || (filter === "done") === !!t.done)
@@ -223,12 +330,23 @@ function render() {
     text.addEventListener("touchstart", () => { hold = setTimeout(() => edit(t, text), 550); }, { passive: true });
     for (const ev of ["touchend", "touchmove", "touchcancel"]) text.addEventListener(ev, () => clearTimeout(hold), { passive: true });
     li.append(box, text);
+    const meta = document.createElement("div");
+    meta.className = "meta";
     if (t.due) {
       const due = document.createElement("span");
       due.className = "due" + (isLate(t) ? " late" : "");
       due.textContent = fmtDue(t.due, t.time);
-      li.append(due);
+      meta.append(due);
     }
+    if (t.remindAt && !t.done) {
+      const bell = document.createElement("span");
+      bell.className = "bell" + (t.notified ? " fired" : "");
+      bell.innerHTML = BELL;
+      bell.append(fmtRemind(t.remindAt));
+      bell.title = (t.notified ? "Reminded at " : "Reminder at ") + fmtRemind(t.remindAt);
+      meta.append(bell);
+    }
+    if (meta.childElementCount) li.append(meta);
     const del = document.createElement("button");
     del.className = "del"; del.innerHTML = DEL_ICON; del.setAttribute("aria-label", "Delete: " + t.text);
     del.onclick = () => remove(t.id);
@@ -279,10 +397,23 @@ $("addForm").onsubmit = (e) => {
   const text = $("newText").value.trim(); if (!text || !store) return;
   const time = $("newTime").value || "";
   const due = $("newDue").value || (time ? todayISO() : "");   // a time with no date means today
-  const t = { id: Math.random().toString(36).slice(2, 10) + Date.now().toString(36), text, done: false, due, time, created: Date.now() };
+  // Reminder: minutes before the due moment, or a picked date and time
+  const r = $("newRemind").value;
+  let remindAt = null;
+  if (r === "custom") {
+    remindAt = $("newRemindAt").value ? new Date($("newRemindAt").value).getTime() : null;
+  } else if (r !== "") {
+    const base = dueMs(due, time);
+    if (base === null) { $("note").textContent = "Pick a date or time for the task first, or choose “Pick a time…” for the reminder."; $("newRemind").focus(); return; }
+    remindAt = base - Number(r) * 60000;
+  }
+  const t = { id: Math.random().toString(36).slice(2, 10) + Date.now().toString(36), text, done: false, due, time, created: Date.now(), remindAt, notified: false };
   tasks.push(t); render();
   store.update(t).catch(fail);
   $("newText").value = ""; $("newDue").value = ""; $("newTime").value = ""; $("newText").focus();
+  $("newRemind").value = ""; $("newRemindAt").value = ""; $("newRemindAt").hidden = true; $("newRemind").classList.remove("on");
+  $("note").textContent = remindAt && remindAt < Date.now() ? "That reminder time has already passed, so it shows right away." : "Saved on this device.";
+  if (remindAt) askPermission();   // asked while the tap is still fresh
 };
 document.querySelectorAll(".chip").forEach(c => c.onclick = () => {
   filter = c.dataset.f;
