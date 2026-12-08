@@ -55,9 +55,9 @@ header { display: flex; align-items: center; justify-content: space-between; gap
 .side { flex: none; display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .dys { width: 80px; display: flex; flex-direction: column; align-items: center; gap: 1px; border: 1.5px solid var(--edge); background: var(--faint); color: var(--fg); font: inherit; line-height: 1.15; border-radius: 12px; padding: 6px 4px; cursor: pointer; }
 
-.dys small { font-size: .72rem; font-weight: 500; text-align: center; }
+.dys small { font-family: "OpenDyslexic", var(--sans); font-size: .72rem; font-weight: 400; text-align: center; }   /* the label always uses the dyslexia font, so people recognise it */
 .dys[aria-pressed="true"] { border-color: var(--fg); }
-.dys[aria-pressed="true"] small::before { content: "✓ "; }   /* shows it is on */
+.dys[aria-pressed="true"] { background: var(--surface); }   /* white edge + darker fill shows it is on */
 .ring { --p: 0; flex: none; width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center;
   background: conic-gradient(var(--accent) calc(var(--p) * 1%), var(--faint) 0); }
 .ring > div { width: 64px; height: 64px; border-radius: 50%; background: var(--bg); display: grid; place-content: center; text-align: center;
@@ -394,7 +394,7 @@ const LANG_KEY = "tickbox-lang";
 let lang = lsGet(LANG_KEY, null) || ((navigator.language || "").toLowerCase().startsWith("da") ? "da" : "en");
 const DA = {
  "of": "af",
- "Dyslexia font": "Ordblindeskrift",
+ "Dyslexia font": "Ordblinde-Font",
  "Dyslexia-friendly font (OpenDyslexic)": "Ordblindevenlig skrift (OpenDyslexic)",
  "Circles": "Cirkler",
  "New task": "Ny opgave",
