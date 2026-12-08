@@ -116,7 +116,7 @@ form.add:focus-within { box-shadow: var(--shadow), 0 0 0 2px var(--accent); }
 .go svg { width: 18px; height: 18px; }
 .go-label { display: none; }
 .fab, .scrim, .next, .fabmenu { display: none; }
-form.add.rem .remind, form.add.rem #newParent { display: none; }   /* a plain reminder: just text, date and time */
+form.add.main .when, form.add.main .remind, form.add.main #newParent { display: none; }   /* a main point is only a title; the sub-points carry the dates and reminders */
 
 .daily { display: inline-flex; align-items: center; gap: 3px; font-family: var(--mono); font-size: .7rem; color: var(--muted); white-space: nowrap; }
 .daily svg { width: 12px; height: 12px; }
@@ -657,7 +657,7 @@ document.querySelectorAll(".field input").forEach(i => { i.addEventListener("inp
 syncEmpty();
 
 const REMIND_OPTIONS = [["0", "At due time"], ["5", "5 min before"], ["15", "15 min before"], ["30", "30 min before"], ["60", "1 hour before"], ["1440", "1 day before"], ["custom", "Pick a time…"]];
-let rowSeq = 0, sheetKind = "main";   // "main" = a main point (can hold sub-points), "reminder" = a plain reminder
+let rowSeq = 0, sheetKind = "main";   // "main" = a main point (title only, holds sub-points), "reminder" = the full form: date, time, reminders, every day, optionally under a main point
 function formBase() { return dueMs($("newDue").value || ($("newTime").value ? todayISO() : ""), $("newTime").value); }
 function addRemRow() {
   const n = ++rowSeq;
@@ -686,9 +686,9 @@ $("addRem").onclick = addRemRow;
 // ---------- Phone: the + button opens the form as a bottom sheet ----------
 function openSheet(kind = "main") {
   sheetKind = kind;
-  $("addForm").classList.toggle("rem", kind === "reminder");
-  $("newDue").required = $("newTime").required = kind === "reminder";
-  const go = document.querySelector(".go"), label = kind === "reminder" ? "Add reminder" : "Add task";
+  $("addForm").classList.toggle("main", kind === "main");
+
+  const go = document.querySelector(".go"), label = kind === "main" ? "Add main point" : "Add reminder";
   go.setAttribute("aria-label", label); go.querySelector(".go-label").textContent = label;
   render();
   $("addForm").classList.add("open"); $("scrim").hidden = false;
@@ -741,7 +741,7 @@ function render() {
   $("progress").style.setProperty("--p", tasks.length ? Math.round(done / tasks.length * 100) : 0);
   $("progress").setAttribute("aria-label", done + " of " + tasks.length + " tasks done");
   $("clearDone").disabled = !tasks.some(t => t.done && t.repeat !== "daily");
-  $("sheetTitle").textContent = (sheetKind === "reminder" ? "New reminder" : "New task") + (c ? " in " + c.name : "");
+  $("sheetTitle").textContent = (sheetKind === "main" ? "New main point" : "New reminder") + (c ? " in " + c.name : "");
   $("newText").placeholder = c && circles.length > 1 ? "Add to " + c.name + "…" : "What needs doing?";
   updatePerm();
 
@@ -824,7 +824,7 @@ function render() {
     if (!isSub(t) && !t.done) {
       const add = document.createElement("button");
       add.type = "button"; add.className = "addsub"; add.innerHTML = PLUS; add.setAttribute("aria-label", "Add a sub-point to: " + t.text);
-      add.onclick = () => { $("newParent").value = t.id; if (isPhone()) openSheet(); else $("newText").focus(); };
+      add.onclick = () => { $("newParent").value = t.id; if (isPhone()) openSheet("reminder"); else $("newText").focus(); };
       li.append(add);
     }
     const del = document.createElement("button");
@@ -889,12 +889,12 @@ $("addForm").onsubmit = (e) => {
   const text = $("newText").value.trim();
   if (!text) { $("newText").focus(); return; }
   if (!c || !c.loaded) return;
-  const time = $("newTime").value || "";
-  const rem = sheetKind === "reminder" && $("addForm").classList.contains("open");   // the inline form on wide screens always makes main points
-  const daily = !rem && $("newDaily").checked;
-  const due =$("newDue").value || (time || daily ? todayISO() : "");   // a time with no date, or a daily task, starts today
+  const plain = sheetKind === "main" && $("addForm").classList.contains("open");   // a main point on the phone sheet: only the title (the wide-screen form always has every field)
+  const time = plain ? "" : $("newTime").value || "";
+  const daily = !plain && $("newDaily").checked;
+  const due = plain ? "" : $("newDue").value || (time || daily ? todayISO() : "");   // a time with no date, or a daily task, starts today
   const reminders = [];
-  for (const row of rem ? [] : $("remList").querySelectorAll(".rrow")) {
+  for (const row of plain ? [] : $("remList").querySelectorAll(".rrow")) {
     const sel = row.querySelector("select"), at = row.querySelector("input");
     if (sel.value === "custom") {
       if (!at.value) { $("note").textContent = "Pick a time for each reminder, or remove the empty one."; at.focus(); return; }
@@ -906,10 +906,10 @@ $("addForm").onsubmit = (e) => {
       reminders.push({ at: base - offset * 60000, offset, clock: "" });
     }
   }
-  if (rem) reminders.push({ at: dueMs(due, time), offset: 0, clock: "" });
+
   const t = { id: newId(), text, done: false, due, time, created: Date.now(), reminders };
   if (daily) t.repeat = "daily";
-  if (!rem && $("newParent").value) t.parent = $("newParent").value;
+  if (!plain && $("newParent").value) t.parent = $("newParent").value;
   c.tasks.push(t); $("newParent").value = "";
   if (t.parent) syncParent(c, t.parent);
   render();
