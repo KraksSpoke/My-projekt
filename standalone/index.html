@@ -203,6 +203,11 @@ dialog.dlg::backdrop { background: var(--scrim); }
     box-shadow: 0 6px 20px rgba(15,18,24,.25); transition: transform .15s; }
   .fab:active { transform: scale(.94); }
   .fab svg { width: 26px; height: 26px; }
+  /* Circles button: same size as the +, bottom-left; the label is hidden (aria-label keeps it readable) */
+  .cmanage { position: fixed; z-index: 20; left: max(18px, calc(env(safe-area-inset-left, 0px) + 12px)); bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+    width: 60px; height: 60px; padding: 0; justify-content: center; border-style: solid; border-radius: 20px; background: var(--bg); color: var(--fg); font-size: 0;
+    box-shadow: 0 6px 20px rgba(15,18,24,.25); }
+  .cmanage svg { width: 26px; height: 26px; }
   .scrim { display: block; position: fixed; inset: 0; z-index: 21; background: var(--scrim); }
 
   form.add { position: fixed; left: 0; right: 0; bottom: 0; z-index: 22; flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: 10px;
@@ -673,7 +678,7 @@ function renderCircleBar() {
     bar.append(b);
   }
   const m = document.createElement("button");
-  m.type = "button"; m.className = "cchip cmanage"; m.innerHTML = PEOPLE; m.append("Circles");
+  m.type = "button"; m.className = "cchip cmanage"; m.innerHTML = PEOPLE; m.append("Circles"); m.setAttribute("aria-label", "Circles");
   m.onclick = openCircles;
   bar.append(m);
 }
