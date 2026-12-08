@@ -944,6 +944,8 @@ async function start() {
   ready = true;
   rollover();
   render();
+  // Make sure every circle has its (encrypted) name online, so other devices can join it with the code
+  if (fb) (async () => { for (const c of circles) { try { if (!(await readMeta(c))) await putMeta(c); } catch {} } })();
 
   // Device-only mode: keep several open tabs in step
   addEventListener("storage", (e) => {
