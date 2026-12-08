@@ -69,6 +69,7 @@ form.add:focus-within { box-shadow: var(--shadow), 0 0 0 2px var(--accent); }
 #newText { flex: 1 1 180px; min-width: 0; border: 0; background: transparent; color: var(--fg); font: inherit; font-size: 1rem; padding: 10px 0; outline: none; }
 #newText::placeholder { color: var(--muted); }
 .when { display: flex; gap: 4px; }
+#newParent { border: 0; background: var(--bg); color: var(--fg); font: inherit; font-size: .78rem; border-radius: 10px; padding: 8px; outline: none; max-width: 100%; }
 .when input { border: 0; background: var(--bg); color: var(--muted); font: inherit; font-family: var(--mono); font-size: .78rem; border-radius: 10px; padding: 8px 8px; outline: none; }
 .when input:focus-visible { color: var(--fg); box-shadow: 0 0 0 2px var(--accent); }
 /* Empty date/time boxes show a plain "Date" / "Time" label instead of the browser's format hint */
@@ -133,6 +134,11 @@ form.add:focus-within { box-shadow: var(--shadow), 0 0 0 2px var(--accent); }
 ul.tasks { list-style: none; margin: 0; padding: 6px; background: var(--surface); border-radius: 16px; box-shadow: var(--shadow); }
 ul.tasks li { display: flex; align-items: center; gap: 14px; padding: 12px 12px; border-radius: 10px; transition: background .15s; }
 ul.tasks li:hover { background: var(--bg); }
+ul.tasks li.sub { margin-left: 26px; padding-block: 8px; }
+.subcount { font-family: var(--mono); font-size: .72rem; color: var(--muted); white-space: nowrap; }
+.addsub { border: 0; background: none; color: var(--muted); width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; cursor: pointer; }
+.addsub svg { width: 14px; height: 14px; }
+.addsub:hover { color: var(--fg); }
 .box { appearance: none; width: 20px; height: 20px; flex: none; margin: 0; border: 1.5px solid var(--muted); border-radius: 50%; cursor: pointer; display: grid; place-content: center; transition: background .15s, border-color .15s; }
 .box:hover { border-color: var(--accent); }
 .box:checked { background: var(--accent); border-color: var(--accent); }
@@ -228,6 +234,7 @@ dialog.dlg::backdrop { background: var(--scrim); }
   .rrow select, .rrow input { flex: 1; min-width: 0; font-size: 16px; padding: 10px; }
   .rm { width: 40px; height: 40px; }
   .add-rem, .rep { justify-content: center; font-size: 15px; min-height: 44px; }
+  #newParent { font-size: 16px; padding: 10px; }
   .go { width: 100%; height: 50px; border-radius: 14px; display: flex; gap: 8px; justify-content: center; align-items: center; font-size: 15px; }
   .go-label { display: inline; }
 
@@ -273,6 +280,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
       <label class="field" data-label="Date"><input type="date" id="newDue" aria-label="Due date (optional)"></label>
       <label class="field" data-label="Time"><input type="time" id="newTime" aria-label="Due time (optional)"></label>
     </div>
+    <select id="newParent" aria-label="Main point" hidden></select>
     <div class="remind">
       <div class="rem-list" id="remList"></div>
       <button type="button" class="add-rem" id="addRem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>Add reminder</button>
@@ -406,7 +414,7 @@ async function initFirebase() {
 
 // ---------- State ----------
 // A circle: { code, name, id, key, tasks: [...], loaded, offline, error, unsub }
-// A task:   { id, text, done, due, time, created, repeat?, reminders: [{ at, offset, clock }] }
+// A task:   { id, text, done, due, time, created, repeat?, parent? (id of its main point), reminders: [{ at, offset, clock }] }
 const CIRCLES_KEY = "tickbox-circles", CURRENT_KEY = "tickbox-current", NOTIFIED_KEY = "tickbox-notified", LEGACY_KEY = "tickbox-tasks";
 const localKey = (c) => "tickbox-c-" + c.id;
 let circles = [];
@@ -432,7 +440,7 @@ function migrateTask(c, t) {
   return t;
 }
 const taskBody = (t) => ({ text: t.text, done: !!t.done, due: t.due || "", time: t.time || "", created: t.created || Date.now(),
-  repeat: t.repeat || "", reminders: (t.reminders || []).map(r => ({ at: r.at, offset: typeof r.offset === "number" ? r.offset : null, clock: r.clock || "" })) });
+  repeat: t.repeat || "", parent: t.parent || "", reminders: (t.reminders || []).map(r => ({ at: r.at, offset: typeof r.offset === "number" ? r.offset : null, clock: r.clock || "" })) });
 
 // ---------- Storage: Firebase when set up, otherwise this device ----------
 function openCircle(c) {
@@ -562,6 +570,7 @@ function rollover() {
 }
 
 const BELL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>';
+const PLUS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
 const X_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 const PEOPLE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7"/><path d="M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/></svg>';
 const canNotify = "Notification" in window;
@@ -718,15 +727,27 @@ function render() {
   $("next").hidden = !nx;
   if (nx) { $("nextIn").textContent = "Next · " + fmtIn(nx.at); $("nextText").textContent = nx.t.text; }
 
-  const shown = tasks
-    .filter(t => filter === "all" || (filter === "done") === !!t.done)
-    .sort((a, b) => (a.done - b.done) || (((a.due || "9999") + (a.time || "99")).localeCompare((b.due || "9999") + (b.time || "99"))) || (a.created - b.created));
+  // Main points with their sub-points underneath. A sub-point whose main point is missing (not synced yet) shows as a main point.
+  const cmp = (a, b) => (a.done - b.done) || (((a.due || "9999") + (a.time || "99")).localeCompare((b.due || "9999") + (b.time || "99"))) || (a.created - b.created);
+  const match = t => filter === "all" || (filter === "done") === !!t.done;
+  const ids = new Set(tasks.map(t => t.id));
+  const isSub = t => !!t.parent && ids.has(t.parent);
+  const subsOf = p => tasks.filter(x => x.parent === p.id).sort(cmp);
+  const shown = [];
+  for (const t of tasks.filter(t => !isSub(t)).sort(cmp)) {
+    const ks = subsOf(t);
+    if (match(t) || ks.some(match)) shown.push(t, ...ks.filter(match));
+  }
+  const ps = $("newParent"), keep = ps.value;   // the form's "Under: …" list holds the open main points
+  ps.replaceChildren(new Option("New main point", ""), ...tasks.filter(t => !isSub(t) && !t.done).map(t => new Option("Under: " + t.text, t.id)));
+  ps.value = [...ps.options].some(o => o.value === keep) ? keep : "";
+  ps.hidden = ps.options.length < 2;
 
   const list = $("list");
   list.replaceChildren();
   for (const t of shown) {
     const li = document.createElement("li");
-    li.className = t.done ? "done" : "";
+    li.className = (t.done ? "done" : "") + (isSub(t) ? " sub" : "");
     const box = document.createElement("input");
     box.type = "checkbox"; box.className = "box"; box.checked = !!t.done; box.id = "cb-" + t.id;
     box.setAttribute("aria-label", "Mark done: " + t.text);
@@ -761,7 +782,19 @@ function render() {
       rep.className = "daily"; rep.innerHTML = REPEAT; rep.append("Daily"); rep.title = "Comes back every day";
       meta.append(rep);
     }
+    const ks = isSub(t) ? [] : subsOf(t);
+    if (ks.length) {
+      const n = document.createElement("span");
+      n.className = "subcount"; n.textContent = ks.filter(k => k.done).length + "/" + ks.length;
+      meta.append(n);
+    }
     if (meta.childElementCount) li.append(meta);
+    if (!isSub(t) && !t.done) {
+      const add = document.createElement("button");
+      add.type = "button"; add.className = "addsub"; add.innerHTML = PLUS; add.setAttribute("aria-label", "Add a sub-point to: " + t.text);
+      add.onclick = () => { $("newParent").value = t.id; if (isPhone()) openSheet(); else $("newText").focus(); };
+      li.append(add);
+    }
     const del = document.createElement("button");
     del.className = "del"; del.innerHTML = X_ICON; del.setAttribute("aria-label", "Delete: " + t.text);
     del.onclick = () => removeTask(c, t.id);
@@ -802,6 +835,7 @@ function save(c, id, patch) {
 }
 function removeTask(c, id) {
   const t = c.tasks.find(x => x.id === id);
+  for (const k of c.tasks.filter(x => x.parent === id)) removeTask(c, k.id);   // a main point takes its sub-points with it
   c.tasks = c.tasks.filter(x => x.id !== id); render();
   if (t) delTask(c, t).catch(persistFail);
 }
@@ -830,7 +864,8 @@ $("addForm").onsubmit = (e) => {
   }
   const t = { id: newId(), text, done: false, due, time, created: Date.now(), reminders };
   if (daily) t.repeat = "daily";
-  c.tasks.push(t); render();
+  if ($("newParent").value) t.parent = $("newParent").value;
+  c.tasks.push(t); $("newParent").value = ""; render();
   putTask(c, t).catch(persistFail);
   $("newText").value = ""; $("newDue").value = ""; $("newTime").value = ""; syncEmpty();
   $("remList").replaceChildren(); $("newDaily").checked = false;
@@ -843,7 +878,7 @@ document.querySelectorAll(".chip").forEach(ch => ch.onclick = () => {
   document.querySelectorAll(".chip").forEach(x => x.setAttribute("aria-pressed", x === ch));
   render();
 });
-$("clearDone").onclick = () => { const c = current(); for (const t of c.tasks.filter(t => t.done && t.repeat !== "daily")) removeTask(c, t.id); };
+$("clearDone").onclick = () => { const c = current(); for (const t of c.tasks.filter(t => t.done && t.repeat !== "daily" && !c.tasks.some(k => k.parent === t.id && (!k.done || k.repeat === "daily")))) removeTask(c, t.id); };   // a finished main point stays while a sub-point is open
 
 // ---------- Circles dialog ----------
 const dlg = $("circleDlg");
