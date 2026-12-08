@@ -374,6 +374,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 
 <script type="module">
 import { firebaseConfig } from "./firebase-config.js";
+import { pushConfig } from "./push-config.js";
 
 const $ = (id) => document.getElementById(id);
 const FB_VERSION = "10.12.2";
@@ -790,6 +791,37 @@ function showToast(text) {
 }
 $("toastClose").onclick = () => { $("toast").hidden = true; };
 
+// ---------- Web push: a small server wakes the phone when a reminder is due, even with the app closed ----------
+// The server only gets the TIMES. The texts stay on the phone (IndexedDB) and the service worker shows them.
+const PUSH = pushConfig && pushConfig.url && pushConfig.publicKey && canNotify && "serviceWorker" in navigator && "PushManager" in window && location.protocol !== "file:" ? pushConfig : null;
+const remBody = (c, t) => [t.due ? tr("Due {0}", fmtDue(t.due, t.time)) : tr("Reminder from Tickbox"), circles.length > 1 ? c.name : ""].filter(Boolean).join(" · ");
+let pushTimer;
+const idbPut = (items) => new Promise((ok, no) => {
+  const r = indexedDB.open("tickbox-push", 1);
+  r.onupgradeneeded = () => r.result.createObjectStore("kv");
+  r.onsuccess = () => { const tx = r.result.transaction("kv", "readwrite"); tx.objectStore("kv").put(items, "due"); tx.oncomplete = ok; tx.onerror = no; };
+  r.onerror = no;
+});
+function schedulePush() {
+  if (!PUSH) return;
+  clearTimeout(pushTimer);
+  pushTimer = setTimeout(async () => {
+    try {
+      if (Notification.permission !== "granted" || circles.some(c => !c.loaded)) return;   // shortcut: a circle that never loads keeps the push list unsynced, fine until circles can fail separately
+      const reg = await navigator.serviceWorker.ready;
+      const key = Uint8Array.from(atob(PUSH.publicKey.replace(/-/g, "+").replace(/_/g, "/")), ch => ch.charCodeAt(0));
+      const sub = await reg.pushManager.getSubscription() || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+      const items = [];
+      for (const c of circles) for (const t of c.tasks) if (!t.done) t.reminders.forEach((r, i) => {
+        if (!notified.has(rKey(c, t, r))) items.push({ at: r.at, tag: t.id + "-" + i, title: t.text, body: remBody(c, t) });
+      });
+      await idbPut(items);
+      const now = Date.now();
+      await fetch(PUSH.url + "/sync", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ sub: sub.toJSON(), times: items.map(i => i.at).filter(a => a > now) }) });
+    } catch {}
+  }, 1000);
+}
+
 function updatePerm() {
   const anyReminder = circles.some(c => c.loaded && c.tasks.some(t => pending(c, t).length));
   if (!canNotify) { $("perm").hidden = !anyReminder; $("permText").textContent = tr("This browser can't show notifications. Reminders appear here while the app is open."); $("permBtn").hidden = true; return; }
@@ -802,7 +834,7 @@ function updatePerm() {
 }
 async function askPermission() {
   if (canNotify && Notification.permission === "default") { try { await Notification.requestPermission(); } catch {} }
-  updatePerm();
+  updatePerm(); schedulePush();
 }
 $("permBtn").onclick = askPermission;
 
@@ -907,7 +939,7 @@ function render() {
   $("clearDone").disabled = !tasks.some(t => t.done && t.repeat !== "daily");
   $("sheetTitle").textContent = editId ? tr("Edit") : tr(sheetKind === "main" ? "New main point" : "New reminder") + (c ? tr(" in {0}", c.name) : "");
   $("newText").placeholder = c && circles.length > 1 ? tr("Add to {0}…", c.name) : tr("What needs doing?");
-  updatePerm();
+  updatePerm(); schedulePush();
 
   // Status line
   $("note").textContent = !c ? "" : c.error ? c.error

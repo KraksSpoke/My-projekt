@@ -1,8 +1,8 @@
 // Tickbox offline support.
 // The app's own files load from the network first (so updates show at once) and fall back to the cache offline.
 // Fonts and the Firebase library are cached once and reused. Sync traffic to Firebase is never touched here.
-const CACHE = "tickbox-v3";
-const FILES = ["./", "index.html", "firebase-config.js", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png"];
+const CACHE = "tickbox-v4";
+const FILES = ["./", "index.html", "firebase-config.js", "push-config.js","manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png"];
 const CACHE_FIRST_HOSTS = ["www.gstatic.com", "fonts.googleapis.com", "fonts.gstatic.com", "cdn.jsdelivr.net"];
 
 self.addEventListener("install", (e) => {
@@ -16,6 +16,25 @@ self.addEventListener("activate", (e) => {
       .then(() => self.clients.claim())
   );
 });
+
+// The push server sends an EMPTY push when a reminder is due. The texts were saved on this phone by the app (IndexedDB),
+// so we find the due ones there and show them. Nothing readable ever passed through the server.
+self.addEventListener("push", (e) => e.waitUntil((async () => {
+  const db = await new Promise((ok, no) => {
+    const r = indexedDB.open("tickbox-push", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("kv");
+    r.onsuccess = () => ok(r.result); r.onerror = no;
+  });
+  const store = (mode) => db.transaction("kv", mode).objectStore("kv");
+  const items = await new Promise((ok) => { const g = store("readonly").get("due"); g.onsuccess = () => ok(g.result || []); g.onerror = () => ok([]); });
+  const now = Date.now(), due = items.filter((i) => i.at <= now + 60000 && i.at > now - 600000);
+  const opts = { icon: "icon-192.png", badge: "icon-192.png" };
+  for (const i of due) await self.registration.showNotification(i.title, { ...opts, body: i.body, tag: i.tag });   // same tag as the app uses, so an open app doesn't double up
+  if (due.length) { store("readwrite").put(items.filter((i) => !due.includes(i)), "due"); return; }
+  // Nothing found. If the app is open it already showed the reminder; otherwise show a plain one (phones expect every push to be visible).
+  const open = (await self.clients.matchAll({ type: "window" })).some((c) => c.visibilityState === "visible");
+  if (!open) await self.registration.showNotification("Tickbox", { ...opts, tag: "tickbox-generic", body: (self.navigator.language || "").startsWith("da") ? "Du har en påmindelse" : "You have a reminder" });
+})()));
 
 // Tapping a reminder opens the app, or brings an open Tickbox window to the front
 self.addEventListener("notificationclick", (e) => {
