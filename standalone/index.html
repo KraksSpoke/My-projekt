@@ -53,9 +53,9 @@ header { display: flex; align-items: center; justify-content: space-between; gap
 .date { color: var(--muted); margin-top: 10px; font-size: .95rem; }
 
 .side { flex: none; display: flex; flex-direction: column; align-items: center; gap: 8px; }
-.dys { width: 80px; display: flex; flex-direction: column; align-items: center; gap: 1px; border: 1.5px solid var(--edge); background: var(--faint); color: var(--fg); font: inherit; line-height: 1.15; border-radius: 12px; padding: 4px 4px 5px; cursor: pointer; }
-.dys b { font-size: 1rem; font-weight: 700; }
-.dys small { font-size: .62rem; text-align: center; }
+.dys { width: 80px; display: flex; flex-direction: column; align-items: center; gap: 1px; border: 1.5px solid var(--edge); background: var(--faint); color: var(--fg); font: inherit; line-height: 1.15; border-radius: 12px; padding: 6px 4px; cursor: pointer; }
+
+.dys small { font-size: .72rem; font-weight: 500; text-align: center; }
 .dys[aria-pressed="true"] { border-color: var(--fg); }
 .dys[aria-pressed="true"] small::before { content: "✓ "; }   /* shows it is on */
 .ring { --p: 0; flex: none; width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center;
@@ -138,8 +138,10 @@ form.add.main .when, form.add.main .remind, form.add.main #newParent { display: 
 .controls { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 .seg { display: inline-flex; padding: 3px; background: var(--faint); border-radius: 10px; }
 .kindrow { flex-basis: 100%; padding-top: 2px; }
-.chip, .kbtn { border: 0; background: transparent; color: var(--muted); border-radius: 8px; padding: 6px 14px; font: inherit; font-size: .85rem; cursor: pointer; transition: color .15s, background .15s; }
-.chip[aria-pressed="true"], .kbtn[aria-pressed="true"] { background: var(--surface); color: var(--fg); font-weight: 500; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+.lang { display: flex; justify-content: center; }
+.lang .seg { flex: none; }   /* the phone rules stretch .seg across the row; this one stays compact */
+.chip, .kbtn, .lbtn { border: 0; background: transparent; color: var(--muted); border-radius: 8px; padding: 6px 14px; font: inherit; font-size: .85rem; cursor: pointer; transition: color .15s, background .15s; }
+.chip[aria-pressed="true"], .kbtn[aria-pressed="true"], .lbtn[aria-pressed="true"] { background: var(--surface); color: var(--fg); font-weight: 500; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
 .link { border: 0; background: none; color: var(--muted); font: inherit; font-size: .85rem; cursor: pointer; padding: 6px 4px; }
 .link:hover:not(:disabled) { color: var(--late); }
 .link:disabled { opacity: .35; cursor: default; }
@@ -283,80 +285,81 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
       <div class="date" id="today"></div>
     </div>
     <div class="side">
-      <div class="ring" id="progress" role="img" aria-label="Progress"><div><span><b id="doneCount">0</b></span><span>of <span id="totalCount">0</span></span></div></div>
-      <button class="dys" id="dys" type="button" aria-pressed="false" title="Dyslexia-friendly font (OpenDyslexic)"><b>Aa</b><small>Dyslexia font</small></button>
+      <div class="ring" id="progress" role="img" aria-label="Progress"><div><span><b id="doneCount">0</b></span><span><span data-t>of</span> <span id="totalCount">0</span></span></div></div>
+      <button class="dys" id="dys" type="button" aria-pressed="false" data-t-title="Dyslexia-friendly font (OpenDyslexic)"><small data-t>Dyslexia font</small></button>
     </div>
   </header>
 
-  <nav class="circles" id="circleBar" aria-label="Circles"></nav>
+  <nav class="circles" id="circleBar" aria-label="Circles" data-t-aria="Circles"></nav>
 
-  <form class="add" id="addForm" autocomplete="off" aria-label="New task">
+  <form class="add" id="addForm" autocomplete="off" aria-label="New task" data-t-aria="New task">
     <div class="sheet-head">
       <strong id="sheetTitle">New task</strong>
-      <button type="button" class="sheet-close" id="sheetClose" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <button type="button" class="sheet-close" id="sheetClose" aria-label="Close" data-t-aria="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
-    <div class="kindrow"><div class="seg" role="group" aria-label="What to add">
-      <button type="button" class="kbtn" data-k="main" aria-pressed="false">Main point</button>
-      <button type="button" class="kbtn" data-k="reminder" aria-pressed="true">Reminder</button>
+    <div class="kindrow"><div class="seg" role="group" aria-label="What to add" data-t-aria="What to add">
+      <button type="button" class="kbtn" data-k="main" aria-pressed="false" data-t>Main point</button>
+      <button type="button" class="kbtn" data-k="reminder" aria-pressed="true" data-t>Reminder</button>
     </div></div>
-    <input type="text" id="newText" placeholder="What needs doing?" aria-label="New task" maxlength="300">
+    <input type="text" id="newText" placeholder="What needs doing?" aria-label="New task" data-t-ph="What needs doing?" data-t-aria="New task" maxlength="300">
     <div class="when">
-      <label class="field" data-label="Date"><input type="date" id="newDue" aria-label="Due date (optional)"></label>
-      <label class="field" data-label="Time"><input type="time" id="newTime" aria-label="Due time (optional)"></label>
+      <label class="field" data-label="Date" data-t-label="Date"><input type="date" id="newDue" aria-label="Due date (optional)" data-t-aria="Due date (optional)"></label>
+      <label class="field" data-label="Time" data-t-label="Time"><input type="time" id="newTime" aria-label="Due time (optional)" data-t-aria="Due time (optional)"></label>
     </div>
-    <select id="newParent" aria-label="Main point" hidden></select>
+    <select id="newParent" aria-label="Main point" data-t-aria="Main point" hidden></select>
     <div class="remind">
       <div class="rem-list" id="remList"></div>
-      <button type="button" class="add-rem" id="addRem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>Add reminder</button>
-      <label class="rep" for="newDaily"><input type="checkbox" id="newDaily">Every day</label>
+      <button type="button" class="add-rem" id="addRem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span data-t>Add reminder</span></button>
+      <label class="rep" for="newDaily"><input type="checkbox" id="newDaily"><span data-t>Every day</span></label>
     </div>
-    <button class="go" type="submit" aria-label="Add reminder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span class="go-label">Add reminder</span></button>
+    <button class="go" type="submit" aria-label="Add reminder" data-t-aria="Add reminder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span class="go-label" data-t>Add reminder</span></button>
   </form>
 
   <div class="controls">
-    <div class="seg" role="group" aria-label="Show">
-      <button class="chip" data-f="all" aria-pressed="true">All</button>
-      <button class="chip" data-f="open" aria-pressed="false">To do</button>
-      <button class="chip" data-f="done" aria-pressed="false">Done</button>
+    <div class="seg" role="group" aria-label="Show" data-t-aria="Show">
+      <button class="chip" data-f="all" aria-pressed="true" data-t>All</button>
+      <button class="chip" data-f="open" aria-pressed="false" data-t>To do</button>
+      <button class="chip" data-f="done" aria-pressed="false" data-t>Done</button>
     </div>
-    <button class="link" id="clearDone">Clear completed</button>
+    <button class="link" id="clearDone" data-t>Clear completed</button>
   </div>
 
-  <div class="perm" id="perm" hidden><span id="permText">Allow notifications so reminders can pop up.</span><button type="button" id="permBtn">Allow</button></div>
+  <div class="perm" id="perm" hidden><span id="permText">Allow notifications so reminders can pop up.</span><button type="button" id="permBtn" data-t>Allow</button></div>
 
   <ul class="tasks" id="list" hidden></ul>
   <div class="empty" id="empty"><strong>Loading your circles…</strong>One moment.</div>
   <div class="note" id="note" role="status">Loading…</div>
+  <div class="lang"><div class="seg" role="group" aria-label="Language" data-t-aria="Language"><button type="button" class="lbtn" data-l="da">Dansk</button><button type="button" class="lbtn" data-l="en">English</button></div></div>
 </div>
-<button class="fab" id="fab" type="button" aria-label="New task" aria-controls="addForm" aria-expanded="false" aria-haspopup="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
-<div class="fabmenu" id="fabMenu" hidden><button type="button" data-k="main">Main point</button><button type="button" data-k="reminder">Reminder</button></div>
+<button class="fab" id="fab" type="button" aria-label="New task" data-t-aria="New task" aria-controls="addForm" aria-expanded="false" aria-haspopup="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+<div class="fabmenu" id="fabMenu" hidden><button type="button" data-k="main" data-t>Main point</button><button type="button" data-k="reminder" data-t>Reminder</button></div>
 <div class="next" id="next" hidden><small id="nextIn"></small><span id="nextText"></span></div>
 <div class="scrim" id="scrim" hidden></div>
-<div class="toast" id="toast" role="alert" hidden><span><b>Reminder</b><span id="toastText"></span></span><button type="button" id="toastClose">Dismiss</button></div>
+<div class="toast" id="toast" role="alert" hidden><span><b data-t>Reminder</b><span id="toastText"></span></span><button type="button" id="toastClose" data-t>Dismiss</button></div>
 
 <dialog class="dlg" id="circleDlg" aria-labelledby="dlgTitle">
   <div class="dlg-head">
-    <strong id="dlgTitle">Circles</strong>
-    <button type="button" class="sheet-close" id="dlgClose" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <strong id="dlgTitle" data-t>Circles</strong>
+    <button type="button" class="sheet-close" id="dlgClose" aria-label="Close" data-t-aria="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
   <p class="dlg-intro" id="syncInfo"></p>
   <ul class="clist" id="clist"></ul>
 
   <form class="dform" id="newCircle" autocomplete="off">
-    <label for="ncName">New circle</label>
+    <label for="ncName" data-t>New circle</label>
     <div class="row">
-      <input id="ncName" placeholder="Name, e.g. Work" maxlength="40">
-      <input id="ncCode" class="code" placeholder="Your own code (optional)" maxlength="40" aria-label="Code for the new circle (optional)">
-      <button type="submit">Create</button>
+      <input id="ncName" placeholder="Name, e.g. Work" data-t-ph="Name, e.g. Work" maxlength="40">
+      <input id="ncCode" class="code" placeholder="Your own code (optional)" data-t-ph="Your own code (optional)" maxlength="40" aria-label="Code for the new circle (optional)" data-t-aria="Code for the new circle (optional)">
+      <button type="submit" data-t>Create</button>
     </div>
-    <p class="hint">Leave the code empty and Tickbox makes a strong one. Anyone with a circle's code can see and change it.</p>
+    <p class="hint" data-t>Leave the code empty and Tickbox makes a strong one. Anyone with a circle's code can see and change it.</p>
   </form>
 
   <form class="dform" id="joinCircle" autocomplete="off">
-    <label for="jcCode">Join a circle</label>
+    <label for="jcCode" data-t>Join a circle</label>
     <div class="row">
-      <input id="jcCode" class="code" placeholder="Enter a code" maxlength="40">
-      <button type="submit">Join</button>
+      <input id="jcCode" class="code" placeholder="Enter a code" data-t-ph="Enter a code" maxlength="40">
+      <button type="submit" data-t>Join</button>
     </div>
   </form>
   <p class="dlg-msg" id="dlgMsg" role="status"></p>
@@ -383,6 +386,141 @@ document.getElementById("dys").onclick = (e) => {
   document.documentElement.toggleAttribute("data-dys");
   e.currentTarget.setAttribute("aria-pressed", dysOn()); lsSet(DYS_KEY, dysOn());
 };
+
+// ---------- Language: English or Danish (the buttons under the list; default follows the browser) ----------
+const LANG_KEY = "tickbox-lang";
+let lang = lsGet(LANG_KEY, null) || ((navigator.language || "").toLowerCase().startsWith("da") ? "da" : "en");
+const DA = {
+ "of": "af",
+ "Dyslexia font": "Ordblindeskrift",
+ "Dyslexia-friendly font (OpenDyslexic)": "Ordblindevenlig skrift (OpenDyslexic)",
+ "Circles": "Cirkler",
+ "New task": "Ny opgave",
+ "Close": "Luk",
+ "What to add": "Hvad vil du tilføje",
+ "Main point": "Hovedpunkt",
+ "Reminder": "Påmindelse",
+ "What needs doing?": "Hvad skal gøres?",
+ "Date": "Dato",
+ "Time": "Tid",
+ "Due date (optional)": "Dato (valgfri)",
+ "Due time (optional)": "Tidspunkt (valgfrit)",
+ "Add reminder": "Tilføj påmindelse",
+ "Every day": "Hver dag",
+ "Add main point": "Tilføj hovedpunkt",
+ "Show": "Vis",
+ "All": "Alle",
+ "To do": "Mangler",
+ "Done": "Færdige",
+ "Clear completed": "Ryd færdige",
+ "Allow": "Tillad",
+ "Dismiss": "Luk",
+ "New circle": "Ny cirkel",
+ "Name, e.g. Work": "Navn, fx Arbejde",
+ "Your own code (optional)": "Din egen kode (valgfri)",
+ "Code for the new circle (optional)": "Kode til den nye cirkel (valgfri)",
+ "Create": "Opret",
+ "Leave the code empty and Tickbox makes a strong one. Anyone with a circle's code can see and change it.": "Lad koden stå tom, så laver Tickbox en stærk kode. Alle med en cirkels kode kan se og ændre den.",
+ "Join a circle": "Deltag i en cirkel",
+ "Enter a code": "Skriv en kode",
+ "Join": "Deltag",
+ "Language": "Sprog",
+ "Today": "I dag",
+ "in {0} min": "om {0} min",
+ "in {0} h {1} min": "om {0} t {1} min",
+ "in {0} h": "om {0} t",
+ "Next": "Næste",
+ "Due {0}": "Forfalder {0}",
+ "Reminder from Tickbox": "Påmindelse fra Tickbox",
+ "Couldn't load sync. Check your connection and reload the app.": "Kunne ikke indlæse synkronisering. Tjek din forbindelse og genindlæs appen.",
+ "The sync server refused this circle. Check the Firestore rules.": "Synkroniseringsserveren afviste denne cirkel. Tjek Firestore-reglerne.",
+ "This circle couldn't sync. Reload the app to try again.": "Denne cirkel kunne ikke synkronisere. Genindlæs appen og prøv igen.",
+ "A change couldn't be saved. Check your connection and try again.": "En ændring kunne ikke gemmes. Tjek din forbindelse og prøv igen.",
+ "This browser can't show notifications. Reminders appear here while the app is open.": "Denne browser kan ikke vise notifikationer. Påmindelser vises her, mens appen er åben.",
+ "Notifications are blocked. Turn them on for this site in your browser settings to get reminders.": "Notifikationer er blokeret. Slå dem til for dette site i din browsers indstillinger for at få påmindelser.",
+ "Allow notifications so reminders can pop up.": "Tillad notifikationer, så påmindelser kan dukke op.",
+ "Saved on this device only. Sync isn't set up yet.": "Gemmes kun på denne enhed. Synkronisering er ikke sat op endnu.",
+ "Offline. Changes sync when you're back online.": "Offline. Ændringer synkroniseres, når du er online igen.",
+ "Synced. Everyone with this circle's code sees the same list.": "Synkroniseret. Alle med denne cirkels kode ser den samme liste.",
+ "Loading {0}…": "Indlæser {0}…",
+ "One moment.": "Et øjeblik.",
+ "Nothing in {0} yet": "Intet i {0} endnu",
+ "this circle": "denne cirkel",
+ "Tap + to add a task. Press and hold a task to edit it.": "Tryk på + for at tilføje en opgave. Hold en opgave nede for at redigere den.",
+ "Type a task above and press Enter. Double-click a task to edit it.": "Skriv en opgave ovenfor og tryk Enter. Dobbeltklik på en opgave for at redigere den.",
+ "Nothing finished yet": "Intet færdigt endnu",
+ "Tick a task off and it shows up here.": "Kryds en opgave af, så vises den her.",
+ "All done": "Alt er færdigt",
+ "Every task is ticked off.": "Alle opgaver er krydset af.",
+ "Double-click to edit": "Dobbeltklik for at redigere",
+ "Daily": "Dagligt",
+ "Comes back every day": "Kommer tilbage hver dag",
+ " in {0}": " i {0}",
+ "New main point": "Nyt hovedpunkt",
+ "New reminder": "Ny påmindelse",
+ "Add to {0}…": "Tilføj til {0}…",
+ "Under: {0}": "Under: {0}",
+ "Mark done: {0}": "Marker som færdig: {0}",
+ "Reminded {0}": "Påmindet {0}",
+ "Reminder {0}": "Påmindelse {0}",
+ "Reminder {0} time": "Påmindelse {0}, tidspunkt",
+ "Remove reminder {0}": "Fjern påmindelse {0}",
+ "Add a sub-point to: {0}": "Tilføj et underpunkt til: {0}",
+ "Delete: {0}": "Slet: {0}",
+ "{0} of {1} tasks done": "{0} af {1} opgaver færdige",
+ "{0} to do": "{0} mangler",
+ "At due time": "Ved tidspunktet",
+ "5 min before": "5 min før",
+ "15 min before": "15 min før",
+ "30 min before": "30 min før",
+ "1 hour before": "1 time før",
+ "1 day before": "1 dag før",
+ "Pick a time…": "Vælg tid…",
+ "Pick a time for each reminder, or remove the empty one.": "Vælg et tidspunkt for hver påmindelse, eller fjern den tomme.",
+ "Pick a date or time for the task first, or choose “Pick a time…” for the reminder.": "Vælg først en dato eller et tidspunkt for opgaven, eller vælg “Vælg tid…” for påmindelsen.",
+ "A reminder time has already passed, so it shows right away.": "Et påmindelsestidspunkt er allerede passeret, så den vises med det samme.",
+ "Each circle has its own code. Enter the same code on another phone or computer, or give it to someone, to share that list. Tasks are encrypted with the code before they're sent.": "Hver cirkel har sin egen kode. Skriv den samme kode på en anden telefon eller computer, eller giv den til en anden, for at dele listen. Opgaverne krypteres med koden, før de sendes.",
+ "Sync isn't set up yet, so circles stay on this device. Once it is, enter a circle's code on another device to see the same list.": "Synkronisering er ikke sat op endnu, så cirkler bliver på denne enhed. Når den er sat op, kan du skrive en cirkels kode på en anden enhed for at se den samme liste.",
+ "Available once sync is set up": "Kan bruges, når synkronisering er sat op",
+ "Copy code": "Kopiér kode",
+ "Copied": "Kopieret",
+ "Selected": "Markeret",
+ "Leave": "Forlad",
+ "You need at least one circle": "Du skal have mindst én cirkel",
+ "Tap again to leave": "Tryk igen for at forlade",
+ "Tap again: deletes it here": "Tryk igen: sletter den her",
+ "Left {0}.": "Forlod {0}.",
+ " Its tasks stay online for anyone else with the code.": " Opgaverne bliver online for alle andre med koden.",
+ "Give the circle a name.": "Giv cirklen et navn.",
+ "Creating…": "Opretter…",
+ "You already have that circle: {0}.": "Du har allerede den cirkel: {0}.",
+ "That code already belongs to a circle, so you joined {0}.": "Den kode hører allerede til en cirkel, så du deltog i {0}.",
+ "Created {0}. Share its code to use it on other devices.": "Oprettede {0}. Del koden for at bruge den på andre enheder.",
+ "Couldn't create the circle. Check your connection and try again.": "Kunne ikke oprette cirklen. Tjek din forbindelse og prøv igen.",
+ "Looking for that circle…": "Leder efter den cirkel…",
+ "You already have that circle.": "Du har allerede den cirkel.",
+ "No circle has that code. Check it, or create a new circle with it.": "Ingen cirkel har den kode. Tjek den, eller opret en ny cirkel med den.",
+ "Joined {0}.": "Deltog i {0}.",
+ "Couldn't reach the sync server. Check your connection and try again.": "Kunne ikke nå synkroniseringsserveren. Tjek din forbindelse og prøv igen."
+};
+// The English text is the key, so a missing Danish line just shows English. {0}, {1} are filled from the extra arguments.
+const tr = (s, ...a) => (lang === "da" ? DA[s] ?? s : s).replace(/\{(\d)\}/g, (_, i) => a[i]);
+const LOCALE = () => (lang === "da" ? "da-DK" : "en-GB");
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll("[data-t]").forEach(el => { if (el.dataset.en === undefined) el.dataset.en = el.textContent; el.textContent = tr(el.dataset.en); });
+  document.querySelectorAll("[data-t-ph]").forEach(el => { el.placeholder = tr(el.dataset.tPh); });
+  document.querySelectorAll("[data-t-aria]").forEach(el => el.setAttribute("aria-label", tr(el.dataset.tAria)));
+  document.querySelectorAll("[data-t-title]").forEach(el => { el.title = tr(el.dataset.tTitle); });
+  document.querySelectorAll("[data-t-label]").forEach(el => { el.dataset.label = tr(el.dataset.tLabel); });
+  document.querySelectorAll(".lbtn").forEach(b => b.setAttribute("aria-pressed", b.dataset.l === lang));
+}
+function setLang(l) {
+  lang = l; lsSet(LANG_KEY, l); applyLang();
+  if (ready) { tick(); setKind(sheetKind); updatePerm(); if ($("circleDlg").open) renderCircleList(); }   // redraw everything built in code
+}
+document.querySelectorAll(".lbtn").forEach(b => b.onclick = () => setLang(b.dataset.l));
+applyLang();
 const newId = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 
 // ---------- Codes and encryption ----------
@@ -440,7 +578,7 @@ async function initFirebase() {
     catch { db = fs.getFirestore(app); }
     fb = { fs, db };
   } catch {
-    syncProblem = "Couldn't load sync. Check your connection and reload the app.";
+    syncProblem = tr("Couldn't load sync. Check your connection and reload the app.");
   }
 }
 
@@ -495,8 +633,8 @@ function openCircle(c) {
   }, (err) => {
     c.loaded = true;
     c.error = err && err.code === "permission-denied"
-      ? "The sync server refused this circle. Check the Firestore rules."
-      : "This circle couldn't sync. Reload the app to try again.";
+      ? tr("The sync server refused this circle. Check the Firestore rules.")
+      : tr("This circle couldn't sync. Reload the app to try again.");
     render();
   });
 }
@@ -531,7 +669,7 @@ async function uploadLocal(c) {
   for (const t of saved) await putTask(c, migrateTask(c, t));
   lsDel(localKey(c));
 }
-function persistFail() { $("note").textContent = "A change couldn't be saved. Check your connection and try again."; }
+function persistFail() { $("note").textContent = tr("A change couldn't be saved. Check your connection and try again."); }
 
 async function addCircle(code, name) {
   const { id, key } = await deriveCircle(code);
@@ -546,8 +684,8 @@ async function addCircle(code, name) {
 // ---------- Clock, daily tasks, reminders ----------
 function tick() {
   const now = new Date();
-  $("today").textContent = now.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
-  $("clock").textContent = now.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  $("today").textContent = now.toLocaleDateString(LOCALE(), { weekday: "long", month: "long", day: "numeric" });
+  $("clock").textContent = now.toLocaleTimeString(LOCALE(), { hour: "2-digit", minute: "2-digit", second: "2-digit" });
   $("clock").dateTime = now.toISOString();
   if (!ready) return;
   if (now.getMinutes() !== lastMinute) { lastMinute = now.getMinutes(); rollover(); if (!document.querySelector(".text input")) render(); }
@@ -564,17 +702,17 @@ function fmtDue(iso, time) {
   const [y, m, d] = iso.split("-").map(Number);
   const [hh, mm] = (time || "0:0").split(":").map(Number);
   const when = new Date(y, m - 1, d, hh, mm);
-  const day = iso === todayISO() ? "Today" : when.toLocaleDateString(undefined, { month: "short", day: "numeric" });
-  return time ? day + ", " + when.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }) : day;
+  const day = iso === todayISO() ? tr("Today") : when.toLocaleDateString(LOCALE(), { month: "short", day: "numeric" });
+  return time ? day + ", " + when.toLocaleTimeString(LOCALE(), { hour: "2-digit", minute: "2-digit" }) : day;
 }
 function fmtRemind(ms) {
-  const d = new Date(ms), t = d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
-  return toLocalInput(ms).slice(0, 10) === todayISO() ? t : d.toLocaleDateString(undefined, { month: "short", day: "numeric" }) + ", " + t;
+  const d = new Date(ms), t = d.toLocaleTimeString(LOCALE(), { hour: "2-digit", minute: "2-digit" });
+  return toLocalInput(ms).slice(0, 10) === todayISO() ? t : d.toLocaleDateString(LOCALE(), { month: "short", day: "numeric" }) + ", " + t;
 }
 function fmtIn(ms) {
   const min = Math.max(1, Math.ceil((ms - Date.now()) / 60000));
-  if (min < 60) return "in " + min + " min";
-  if (min < 1440) return "in " + Math.floor(min / 60) + " h" + (min % 60 ? " " + (min % 60) + " min" : "");
+  if (min < 60) return tr("in {0} min", min);
+  if (min < 1440) return min % 60 ? tr("in {0} h {1} min", Math.floor(min / 60), min % 60) : tr("in {0} h", Math.floor(min / 60));
   return fmtRemind(ms);
 }
 function isLate(t) {
@@ -628,7 +766,7 @@ async function notify(c, t, i) {
   const where = circles.length > 1 ? c.name : "";
   showToast(t.text + (when ? " · " + when : "") + (where ? " · " + where : ""));
   if (!canNotify || Notification.permission !== "granted") return;
-  const body = [when ? "Due " + when : "Reminder from Tickbox", where].filter(Boolean).join(" · ");
+  const body = [when ? tr("Due {0}", when) : tr("Reminder from Tickbox"), where].filter(Boolean).join(" · ");
   const opts = { body, tag: t.id + "-" + i, icon: "icon-192.png", badge: "icon-192.png", renotify: true };
   try {
     const reg = "serviceWorker" in navigator ? await navigator.serviceWorker.getRegistration() : null;
@@ -646,13 +784,13 @@ $("toastClose").onclick = () => { $("toast").hidden = true; };
 
 function updatePerm() {
   const anyReminder = circles.some(c => c.loaded && c.tasks.some(t => pending(c, t).length));
-  if (!canNotify) { $("perm").hidden = !anyReminder; $("permText").textContent = "This browser can't show notifications. Reminders appear here while the app is open."; $("permBtn").hidden = true; return; }
+  if (!canNotify) { $("perm").hidden = !anyReminder; $("permText").textContent = tr("This browser can't show notifications. Reminders appear here while the app is open."); $("permBtn").hidden = true; return; }
   const p = Notification.permission;
   $("perm").hidden = p === "granted" || !anyReminder;
   $("permBtn").hidden = p === "denied";
   $("permText").textContent = p === "denied"
-    ? "Notifications are blocked. Turn them on for this site in your browser settings to get reminders."
-    : "Allow notifications so reminders can pop up.";
+    ? tr("Notifications are blocked. Turn them on for this site in your browser settings to get reminders.")
+    : tr("Allow notifications so reminders can pop up.");
 }
 async function askPermission() {
   if (canNotify && Notification.permission === "default") { try { await Notification.requestPermission(); } catch {} }
@@ -673,12 +811,12 @@ function addRemRow() {
   const row = document.createElement("div");
   row.className = "rrow";
   const sel = document.createElement("select");
-  sel.id = "rem-" + n; sel.setAttribute("aria-label", "Reminder " + n);
-  for (const [v, label] of REMIND_OPTIONS) sel.add(new Option(label, v));
+  sel.id = "rem-" + n; sel.setAttribute("aria-label", tr("Reminder {0}", n));
+  for (const [v, label] of REMIND_OPTIONS) sel.add(new Option(tr(label), v));
   const at = document.createElement("input");
-  at.type = "datetime-local"; at.id = "remAt-" + n; at.setAttribute("aria-label", "Reminder " + n + " time"); at.hidden = true;
+  at.type = "datetime-local"; at.id = "remAt-" + n; at.setAttribute("aria-label", tr("Reminder {0} time", n)); at.hidden = true;
   const rm = document.createElement("button");
-  rm.type = "button"; rm.className = "rm"; rm.innerHTML = X_ICON; rm.setAttribute("aria-label", "Remove reminder " + n);
+  rm.type = "button"; rm.className = "rm"; rm.innerHTML = X_ICON; rm.setAttribute("aria-label", tr("Remove reminder {0}", n));
   rm.onclick = () => { row.remove(); $("addRem").focus(); };
   sel.onchange = () => {
     at.hidden = sel.value !== "custom";
@@ -698,7 +836,7 @@ function setKind(kind) {
   sheetKind = kind;
   $("addForm").classList.toggle("main", kind === "main");
   document.querySelectorAll(".kbtn").forEach(b => b.setAttribute("aria-pressed", b.dataset.k === kind));
-  const go = document.querySelector(".go"), label = kind === "main" ? "Add main point" : "Add reminder";
+  const go = document.querySelector(".go"), label = tr(kind === "main" ? "Add main point" : "Add reminder");
   go.setAttribute("aria-label", label); go.querySelector(".go-label").textContent = label;
   render();
 }
@@ -735,12 +873,12 @@ function renderCircleBar() {
     b.type = "button"; b.className = "cchip"; b.setAttribute("aria-pressed", c === cur);
     b.append(c.name);
     const open = c.loaded ? c.tasks.filter(t => !t.done).length : 0;
-    if (open) { const s = document.createElement("span"); s.className = "count"; s.textContent = open; s.setAttribute("aria-label", open + " to do"); b.append(s); }
+    if (open) { const s = document.createElement("span"); s.className = "count"; s.textContent = open; s.setAttribute("aria-label", tr("{0} to do", open)); b.append(s); }
     b.onclick = () => { currentId = c.id; lsSet(CURRENT_KEY, c.id); render(); };
     bar.append(b);
   }
   const m = document.createElement("button");
-  m.type = "button"; m.className = "cchip cmanage"; m.innerHTML = PEOPLE; m.append("Circles"); m.setAttribute("aria-label", "Circles");
+  m.type = "button"; m.className = "cchip cmanage"; m.innerHTML = PEOPLE; m.append(tr("Circles")); m.setAttribute("aria-label", tr("Circles"));
   m.onclick = openCircles;
   bar.append(m);
 }
@@ -753,25 +891,25 @@ function render() {
   $("doneCount").textContent = done;
   $("totalCount").textContent = tasks.length;
   $("progress").style.setProperty("--p", tasks.length ? Math.round(done / tasks.length * 100) : 0);
-  $("progress").setAttribute("aria-label", done + " of " + tasks.length + " tasks done");
+  $("progress").setAttribute("aria-label", tr("{0} of {1} tasks done", done, tasks.length));
   $("clearDone").disabled = !tasks.some(t => t.done && t.repeat !== "daily");
-  $("sheetTitle").textContent = (sheetKind === "main" ? "New main point" : "New reminder") + (c ? " in " + c.name : "");
-  $("newText").placeholder = c && circles.length > 1 ? "Add to " + c.name + "…" : "What needs doing?";
+  $("sheetTitle").textContent = tr(sheetKind === "main" ? "New main point" : "New reminder") + (c ? tr(" in {0}", c.name) : "");
+  $("newText").placeholder = c && circles.length > 1 ? tr("Add to {0}…", c.name) : tr("What needs doing?");
   updatePerm();
 
   // Status line
   $("note").textContent = !c ? "" : c.error ? c.error
     : syncProblem ? syncProblem
-    : !fb ? "Saved on this device only. Sync isn't set up yet."
-    : !c.loaded ? "Loading " + c.name + "…"
-    : c.offline ? "Offline. Changes sync when you're back online."
-    : "Synced. Everyone with this circle's code sees the same list.";
+    : !fb ? tr("Saved on this device only. Sync isn't set up yet.")
+    : !c.loaded ? tr("Loading {0}…", c.name)
+    : c.offline ? tr("Offline. Changes sync when you're back online.")
+    : tr("Synced. Everyone with this circle's code sees the same list.");
 
   // Next reminder across all circles (shown on phones only, via CSS)
   let nx;
   for (const k of circles) if (k.loaded) for (const t of k.tasks) for (const r of pending(k, t)) if (r.at > Date.now() && (!nx || r.at < nx.at)) nx = { t, at: r.at };
   $("next").hidden = !nx;
-  if (nx) { $("nextIn").textContent = "Next · " + fmtIn(nx.at); $("nextText").textContent = nx.t.text; }
+  if (nx) { $("nextIn").textContent = tr("Next") + " · " + fmtIn(nx.at); $("nextText").textContent = nx.t.text; }
 
   // Main points with their sub-points underneath. A sub-point whose main point is missing (not synced yet) shows as a main point.
   const cmp = (a, b) => (a.done - b.done) || (((a.due || "9999") + (a.time || "99")).localeCompare((b.due || "9999") + (b.time || "99"))) || (a.created - b.created);
@@ -785,7 +923,7 @@ function render() {
     if (match(t) || ks.some(match)) shown.push(t, ...ks.filter(match));
   }
   const ps = $("newParent"), keep = ps.value;   // the form's "Under: …" list holds the open main points
-  ps.replaceChildren(new Option("New main point", ""), ...tasks.filter(t => !isSub(t) && !t.done).map(t => new Option("Under: " + t.text, t.id)));
+  ps.replaceChildren(new Option(tr("New main point"), ""), ...tasks.filter(t => !isSub(t) && !t.done).map(t => new Option(tr("Under: {0}", t.text), t.id)));
   ps.value = [...ps.options].some(o => o.value === keep) ? keep : "";
   ps.hidden = ps.options.length < 2;
 
@@ -796,10 +934,10 @@ function render() {
     li.className = (t.done ? "done" : "") + (isSub(t) ? " sub" : "");
     const box = document.createElement("input");
     box.type = "checkbox"; box.className = "box"; box.checked = !!t.done; box.id = "cb-" + t.id;
-    box.setAttribute("aria-label", "Mark done: " + t.text);
+    box.setAttribute("aria-label", tr("Mark done: {0}", t.text));
     box.onchange = () => save(c, t.id, { done: box.checked });
     const text = document.createElement("span");
-    text.className = "text"; text.textContent = t.text; text.title = "Double-click to edit";
+    text.className = "text"; text.textContent = t.text; text.title = tr("Double-click to edit");
     text.ondblclick = () => edit(c, t, text);
     let hold;   // phones: press and hold a task to edit it
     text.addEventListener("touchstart", () => { hold = setTimeout(() => edit(c, t, text), 550); }, { passive: true });
@@ -820,12 +958,12 @@ function render() {
       bell.innerHTML = BELL;
       const shownAt = next.length ? next[0].at : Math.max(...t.reminders.map(r => r.at));
       bell.append(fmtRemind(shownAt) + (next.length > 1 ? " +" + (next.length - 1) : ""));
-      bell.title = t.reminders.slice().sort((a, b) => a.at - b.at).map(r => (notified.has(rKey(c, t, r)) ? "Reminded " : "Reminder ") + fmtRemind(r.at)).join("\n");
+      bell.title = t.reminders.slice().sort((a, b) => a.at - b.at).map(r => tr(notified.has(rKey(c, t, r)) ? "Reminded {0}" : "Reminder {0}", fmtRemind(r.at))).join("\n");
       meta.append(bell);
     }
     if (t.repeat === "daily") {
       const rep = document.createElement("span");
-      rep.className = "daily"; rep.innerHTML = REPEAT; rep.append("Daily"); rep.title = "Comes back every day";
+      rep.className = "daily"; rep.innerHTML = REPEAT; rep.append(tr("Daily")); rep.title = tr("Comes back every day");
       meta.append(rep);
     }
     const ks = isSub(t) ? [] : subsOf(t);
@@ -837,12 +975,12 @@ function render() {
     if (meta.childElementCount) li.append(meta);
     if (!isSub(t) && !t.done) {
       const add = document.createElement("button");
-      add.type = "button"; add.className = "addsub"; add.innerHTML = PLUS; add.setAttribute("aria-label", "Add a sub-point to: " + t.text);
+      add.type = "button"; add.className = "addsub"; add.innerHTML = PLUS; add.setAttribute("aria-label", tr("Add a sub-point to: {0}", t.text));
       add.onclick = () => { $("newParent").value = t.id; if (isPhone()) openSheet("reminder"); else { setKind("reminder"); $("newText").focus(); } };
       li.append(add);
     }
     const del = document.createElement("button");
-    del.className = "del"; del.innerHTML = X_ICON; del.setAttribute("aria-label", "Delete: " + t.text);
+    del.className = "del"; del.innerHTML = X_ICON; del.setAttribute("aria-label", tr("Delete: {0}", t.text));
     del.onclick = () => removeTask(c, t.id);
     li.append(del);
     list.append(li);
@@ -851,10 +989,10 @@ function render() {
   const empty = $("empty");
   empty.hidden = !!shown.length;
   if (!shown.length) {
-    const msg = c && !c.loaded ? ["Loading " + c.name + "…", "One moment."]
-      : !tasks.length ? ["Nothing in " + (c ? c.name : "this circle") + " yet", isPhone() ? "Tap + to add a task. Press and hold a task to edit it." : "Type a task above and press Enter. Double-click a task to edit it."]
-      : filter === "done" ? ["Nothing finished yet", "Tick a task off and it shows up here."]
-      : ["All done", "Every task is ticked off."];
+    const msg = c && !c.loaded ? [tr("Loading {0}…", c.name), tr("One moment.")]
+      : !tasks.length ? [tr("Nothing in {0} yet", c ? c.name : tr("this circle")), isPhone() ? tr("Tap + to add a task. Press and hold a task to edit it.") : tr("Type a task above and press Enter. Double-click a task to edit it.")]
+      : filter === "done" ? [tr("Nothing finished yet"), tr("Tick a task off and it shows up here.")]
+      : [tr("All done"), tr("Every task is ticked off.")];
     empty.firstChild.textContent = msg[0];
     empty.lastChild.textContent = msg[1];
   }
@@ -911,11 +1049,11 @@ $("addForm").onsubmit = (e) => {
   for (const row of plain ? [] : $("remList").querySelectorAll(".rrow")) {
     const sel = row.querySelector("select"), at = row.querySelector("input");
     if (sel.value === "custom") {
-      if (!at.value) { $("note").textContent = "Pick a time for each reminder, or remove the empty one."; at.focus(); return; }
+      if (!at.value) { $("note").textContent = tr("Pick a time for each reminder, or remove the empty one."); at.focus(); return; }
       reminders.push({ at: new Date(at.value).getTime(), offset: null, clock: at.value.slice(11, 16) });
     } else {
       const base = dueMs(due, time);
-      if (base === null) { $("note").textContent = "Pick a date or time for the task first, or choose “Pick a time…” for the reminder."; sel.focus(); return; }
+      if (base === null) { $("note").textContent = tr("Pick a date or time for the task first, or choose “Pick a time…” for the reminder."); sel.focus(); return; }
       const offset = Number(sel.value);
       reminders.push({ at: base - offset * 60000, offset, clock: "" });
     }
@@ -930,7 +1068,7 @@ $("addForm").onsubmit = (e) => {
   putTask(c, t).catch(persistFail);
   $("newText").value = ""; $("newDue").value = ""; $("newTime").value = ""; syncEmpty();
   $("remList").replaceChildren(); $("newDaily").checked = false;
-  if (reminders.some(r => r.at < Date.now())) $("note").textContent = "A reminder time has already passed, so it shows right away.";
+  if (reminders.some(r => r.at < Date.now())) $("note").textContent = tr("A reminder time has already passed, so it shows right away.");
   if (reminders.length) askPermission();
   if (isPhone()) closeSheet(); else $("newText").focus();
 };
@@ -946,11 +1084,11 @@ const dlg = $("circleDlg");
 function dlgMsg(text, bad) { $("dlgMsg").textContent = text; $("dlgMsg").classList.toggle("bad", !!bad); }
 function renderCircleList() {
   $("syncInfo").textContent = fb
-    ? "Each circle has its own code. Enter the same code on another phone or computer, or give it to someone, to share that list. Tasks are encrypted with the code before they're sent."
-    : "Sync isn't set up yet, so circles stay on this device. Once it is, enter a circle's code on another device to see the same list.";
+    ? tr("Each circle has its own code. Enter the same code on another phone or computer, or give it to someone, to share that list. Tasks are encrypted with the code before they're sent.")
+    : tr("Sync isn't set up yet, so circles stay on this device. Once it is, enter a circle's code on another device to see the same list.");
   $("joinCircle").querySelector("button").disabled = !fb;
   $("jcCode").disabled = !fb;
-  $("jcCode").placeholder = fb ? "Enter a code" : "Available once sync is set up";
+  $("jcCode").placeholder = fb ? tr("Enter a code") : tr("Available once sync is set up");
   const ul = $("clist");
   ul.replaceChildren();
   for (const c of circles) {
@@ -958,18 +1096,18 @@ function renderCircleList() {
     const name = document.createElement("span"); name.className = "cname"; name.textContent = c.name;
     const code = document.createElement("span"); code.className = "ccode"; code.textContent = c.code;
     const acts = document.createElement("div"); acts.className = "cacts";
-    const copy = document.createElement("button"); copy.type = "button"; copy.className = "mini"; copy.textContent = "Copy code";
+    const copy = document.createElement("button"); copy.type = "button"; copy.className = "mini"; copy.textContent = tr("Copy code");
     copy.onclick = async () => {
-      try { await navigator.clipboard.writeText(c.code); copy.textContent = "Copied"; }
-      catch { const r = document.createRange(); r.selectNodeContents(code); const s = getSelection(); s.removeAllRanges(); s.addRange(r); copy.textContent = "Selected"; }
-      setTimeout(() => { copy.textContent = "Copy code"; }, 1800);
+      try { await navigator.clipboard.writeText(c.code); copy.textContent = tr("Copied"); }
+      catch { const r = document.createRange(); r.selectNodeContents(code); const s = getSelection(); s.removeAllRanges(); s.addRange(r); copy.textContent = tr("Selected"); }
+      setTimeout(() => { copy.textContent = tr("Copy code"); }, 1800);
     };
-    const leave = document.createElement("button"); leave.type = "button"; leave.className = "mini warn"; leave.textContent = "Leave";
+    const leave = document.createElement("button"); leave.type = "button"; leave.className = "mini warn"; leave.textContent = tr("Leave");
     leave.disabled = circles.length === 1;
-    if (leave.disabled) leave.title = "You need at least one circle";
+    if (leave.disabled) leave.title = tr("You need at least one circle");
     let armed = false;
     leave.onclick = () => {
-      if (!armed) { armed = true; leave.textContent = fb ? "Tap again to leave" : "Tap again: deletes it here"; setTimeout(() => { armed = false; leave.textContent = "Leave"; }, 4000); return; }
+      if (!armed) { armed = true; leave.textContent = fb ? tr("Tap again to leave") : tr("Tap again: deletes it here"); setTimeout(() => { armed = false; leave.textContent = tr("Leave"); }, 4000); return; }
       leaveCircle(c);
     };
     acts.append(copy, leave);
@@ -987,7 +1125,7 @@ function leaveCircle(c) {
   circles = circles.filter(x => x !== c);
   saveCircleList();
   if (currentId === c.id) { currentId = circles[0].id; lsSet(CURRENT_KEY, currentId); }
-  dlgMsg("Left " + c.name + "." + (fb ? " Its tasks stay online for anyone else with the code." : ""));
+  dlgMsg(tr("Left {0}.", c.name) + (fb ? tr(" Its tasks stay online for anyone else with the code.") : ""));
   renderCircleList(); render();
 }
 
@@ -995,21 +1133,21 @@ $("newCircle").onsubmit = async (e) => {
   e.preventDefault();
   const name = $("ncName").value.trim();
   const typed = $("ncCode").value.trim();
-  if (!name) { dlgMsg("Give the circle a name.", true); $("ncName").focus(); return; }
+  if (!name) { dlgMsg(tr("Give the circle a name."), true); $("ncName").focus(); return; }
   if (typed && normCode(typed).length < 8) { dlgMsg("Use at least 8 letters or numbers in your own code.", true); $("ncCode").focus(); return; }
   const code = typed || makeCode();
-  dlgMsg("Creating…");
+  dlgMsg(tr("Creating…"));
   try {
     const probe = await deriveCircle(code);
     const existing = fb ? await readMeta({ ...probe }) : null;
     const { circle, exists } = await addCircle(code, existing ? existing.name : name);
-    if (exists) { dlgMsg("You already have that circle: " + circle.name + ".", true); return; }
+    if (exists) { dlgMsg(tr("You already have that circle: {0}.", circle.name), true); return; }
     if (!existing) await putMeta(circle);
     currentId = circle.id; lsSet(CURRENT_KEY, circle.id);
     $("ncName").value = ""; $("ncCode").value = "";
-    dlgMsg(existing ? "That code already belongs to a circle, so you joined " + circle.name + "." : "Created " + circle.name + ". Share its code to use it on other devices.");
+    dlgMsg(existing ? tr("That code already belongs to a circle, so you joined {0}.", circle.name) : tr("Created {0}. Share its code to use it on other devices.", circle.name));
     renderCircleList(); render();
-  } catch { dlgMsg("Couldn't create the circle. Check your connection and try again.", true); }
+  } catch { dlgMsg(tr("Couldn't create the circle. Check your connection and try again."), true); }
 };
 
 $("joinCircle").onsubmit = async (e) => {
@@ -1017,18 +1155,18 @@ $("joinCircle").onsubmit = async (e) => {
   if (!fb) return;
   const code = $("jcCode").value.trim();
   if (normCode(code).length < 8) { dlgMsg("Codes have at least 8 letters or numbers.", true); $("jcCode").focus(); return; }
-  dlgMsg("Looking for that circle…");
+  dlgMsg(tr("Looking for that circle…"));
   try {
     const probe = await deriveCircle(code);
-    if (circles.some(c => c.id === probe.id)) { dlgMsg("You already have that circle.", true); return; }
+    if (circles.some(c => c.id === probe.id)) { dlgMsg(tr("You already have that circle."), true); return; }
     const meta = await readMeta(probe);
-    if (!meta) { dlgMsg("No circle has that code. Check it, or create a new circle with it.", true); return; }
+    if (!meta) { dlgMsg(tr("No circle has that code. Check it, or create a new circle with it."), true); return; }
     const { circle } = await addCircle(code, meta.name || "Shared");
     currentId = circle.id; lsSet(CURRENT_KEY, circle.id);
     $("jcCode").value = "";
-    dlgMsg("Joined " + circle.name + ".");
+    dlgMsg(tr("Joined {0}.", circle.name));
     renderCircleList(); render();
-  } catch { dlgMsg("Couldn't reach the sync server. Check your connection and try again.", true); }
+  } catch { dlgMsg(tr("Couldn't reach the sync server. Check your connection and try again."), true); }
 };
 
 // ---------- Start ----------
