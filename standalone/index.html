@@ -106,7 +106,8 @@ form.add:focus-within { box-shadow: var(--shadow), 0 0 0 2px var(--accent); }
 .go:hover { transform: translateY(-1px); }
 .go svg { width: 18px; height: 18px; }
 .go-label { display: none; }
-.fab, .scrim, .next { display: none; }
+.fab, .scrim, .next, .fabmenu { display: none; }
+form.add.rem .remind, form.add.rem #newParent { display: none; }   /* a plain reminder: just text, date and time */
 
 .daily { display: inline-flex; align-items: center; gap: 3px; font-family: var(--mono); font-size: .7rem; color: var(--muted); white-space: nowrap; }
 .daily svg { width: 12px; height: 12px; }
@@ -209,6 +210,8 @@ dialog.dlg::backdrop { background: var(--scrim); }
     width: 60px; height: 60px; padding: 0; justify-content: center; border-style: solid; border-color: var(--edge); border-radius: 20px; background: var(--faint); color: var(--fg); font-size: 0;
     box-shadow: 0 6px 20px rgba(15,18,24,.25); }
   .cmanage svg { width: 26px; height: 26px; }
+  .fabmenu:not([hidden]) { display: flex; flex-direction: column; gap: 8px; position: fixed; z-index: 20; right: max(18px, calc(env(safe-area-inset-right, 0px) + 12px)); bottom: calc(90px + env(safe-area-inset-bottom, 0px)); }
+  .fabmenu button { border: 1.5px solid var(--edge); background: var(--faint); color: var(--fg); font: inherit; border-radius: 14px; padding: 12px 18px; text-align: left; white-space: nowrap; cursor: pointer; box-shadow: 0 6px 20px rgba(15,18,24,.25); }
   /* Next reminder: fills the gap between the two corner buttons (hidden when no reminder is coming) */
   .next:not([hidden]) { display: flex; flex-direction: column; justify-content: center; gap: 2px; position: fixed; z-index: 20; left: 92px; right: 92px; height: 60px;
     bottom: calc(18px + env(safe-area-inset-bottom, 0px)); padding: 0 14px; border: 1.5px solid var(--faint); border-radius: 20px; background: var(--bg); overflow: hidden; }
@@ -304,7 +307,8 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   <div class="empty" id="empty"><strong>Loading your circles…</strong>One moment.</div>
   <div class="note" id="note" role="status">Loading…</div>
 </div>
-<button class="fab" id="fab" type="button" aria-label="New task" aria-controls="addForm" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+<button class="fab" id="fab" type="button" aria-label="New task" aria-controls="addForm" aria-expanded="false" aria-haspopup="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+<div class="fabmenu" id="fabMenu" hidden><button type="button" data-k="main">Main point</button><button type="button" data-k="reminder">Reminder</button></div>
 <div class="next" id="next" hidden><small id="nextIn"></small><span id="nextText"></span></div>
 <div class="scrim" id="scrim" hidden></div>
 <div class="toast" id="toast" role="alert" hidden><span><b>Reminder</b><span id="toastText"></span></span><button type="button" id="toastClose">Dismiss</button></div>
@@ -634,7 +638,7 @@ document.querySelectorAll(".field input").forEach(i => { i.addEventListener("inp
 syncEmpty();
 
 const REMIND_OPTIONS = [["0", "At due time"], ["5", "5 min before"], ["15", "15 min before"], ["30", "30 min before"], ["60", "1 hour before"], ["1440", "1 day before"], ["custom", "Pick a time…"]];
-let rowSeq = 0;
+let rowSeq = 0, sheetKind = "main";   // "main" = a main point (can hold sub-points), "reminder" = a plain reminder
 function formBase() { return dueMs($("newDue").value || ($("newTime").value ? todayISO() : ""), $("newTime").value); }
 function addRemRow() {
   const n = ++rowSeq;
@@ -661,7 +665,13 @@ function addRemRow() {
 $("addRem").onclick = addRemRow;
 
 // ---------- Phone: the + button opens the form as a bottom sheet ----------
-function openSheet() {
+function openSheet(kind = "main") {
+  sheetKind = kind;
+  $("addForm").classList.toggle("rem", kind === "reminder");
+  $("newDue").required = $("newTime").required = kind === "reminder";
+  const go = document.querySelector(".go"), label = kind === "reminder" ? "Add reminder" : "Add task";
+  go.setAttribute("aria-label", label); go.querySelector(".go-label").textContent = label;
+  render();
   $("addForm").classList.add("open"); $("scrim").hidden = false;
   document.documentElement.classList.add("sheet-open");
   $("fab").setAttribute("aria-expanded", "true");
@@ -674,7 +684,9 @@ function closeSheet() {
   $("fab").setAttribute("aria-expanded", "false");
   if (isPhone()) $("fab").focus();
 }
-$("fab").onclick = openSheet;
+$("fab").onclick = () => { $("fabMenu").hidden = !$("fabMenu").hidden; };
+$("fabMenu").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; $("fabMenu").hidden = true; openSheet(b.dataset.k); };
+document.addEventListener("click", (e) => { if (!e.target.closest("#fab, #fabMenu")) $("fabMenu").hidden = true; });
 $("sheetClose").onclick = closeSheet;
 $("scrim").onclick = closeSheet;
 addEventListener("keydown", (e) => { if (e.key === "Escape") closeSheet(); });
@@ -710,7 +722,7 @@ function render() {
   $("progress").style.setProperty("--p", tasks.length ? Math.round(done / tasks.length * 100) : 0);
   $("progress").setAttribute("aria-label", done + " of " + tasks.length + " tasks done");
   $("clearDone").disabled = !tasks.some(t => t.done && t.repeat !== "daily");
-  $("sheetTitle").textContent = c ? "New task in " + c.name : "New task";
+  $("sheetTitle").textContent = (sheetKind === "reminder" ? "New reminder" : "New task") + (c ? " in " + c.name : "");
   $("newText").placeholder = c && circles.length > 1 ? "Add to " + c.name + "…" : "What needs doing?";
   updatePerm();
 
@@ -859,10 +871,11 @@ $("addForm").onsubmit = (e) => {
   if (!text) { $("newText").focus(); return; }
   if (!c || !c.loaded) return;
   const time = $("newTime").value || "";
-  const daily = $("newDaily").checked;
-  const due = $("newDue").value || (time || daily ? todayISO() : "");   // a time with no date, or a daily task, starts today
+  const rem = sheetKind === "reminder" && $("addForm").classList.contains("open");   // the inline form on wide screens always makes main points
+  const daily = !rem && $("newDaily").checked;
+  const due =$("newDue").value || (time || daily ? todayISO() : "");   // a time with no date, or a daily task, starts today
   const reminders = [];
-  for (const row of $("remList").querySelectorAll(".rrow")) {
+  for (const row of rem ? [] : $("remList").querySelectorAll(".rrow")) {
     const sel = row.querySelector("select"), at = row.querySelector("input");
     if (sel.value === "custom") {
       if (!at.value) { $("note").textContent = "Pick a time for each reminder, or remove the empty one."; at.focus(); return; }
@@ -874,9 +887,10 @@ $("addForm").onsubmit = (e) => {
       reminders.push({ at: base - offset * 60000, offset, clock: "" });
     }
   }
+  if (rem) reminders.push({ at: dueMs(due, time), offset: 0, clock: "" });
   const t = { id: newId(), text, done: false, due, time, created: Date.now(), reminders };
   if (daily) t.repeat = "daily";
-  if ($("newParent").value) t.parent = $("newParent").value;
+  if (!rem && $("newParent").value) t.parent = $("newParent").value;
   c.tasks.push(t); $("newParent").value = "";
   if (t.parent) syncParent(c, t.parent);
   render();
