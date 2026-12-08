@@ -139,7 +139,11 @@ form.add.main .when, form.add.main .remind, form.add.main #newParent { display: 
 .seg { display: inline-flex; padding: 3px; background: var(--faint); border-radius: 10px; }
 .kindrow { flex-basis: 100%; padding-top: 2px; }
 .lang { display: flex; justify-content: center; }
-.lang .seg { flex: none; }   /* the phone rules stretch .seg across the row; this one stays compact */
+.lang .seg { flex: none; }
+form.add.editing .kindrow { display: none; }
+form.add.editing .go { width: auto; padding: 0 16px; }   /* wide screens: a Save button instead of the + */
+form.add.editing .go svg { display: none; }
+form.add.editing .go-label { display: inline; }   /* the phone rules stretch .seg across the row; this one stays compact */
 .chip, .kbtn, .lbtn { border: 0; background: transparent; color: var(--muted); border-radius: 8px; padding: 6px 14px; font: inherit; font-size: .85rem; cursor: pointer; transition: color .15s, background .15s; }
 .chip[aria-pressed="true"], .kbtn[aria-pressed="true"], .lbtn[aria-pressed="true"] { background: var(--surface); color: var(--fg); font-weight: 500; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
 .link { border: 0; background: none; color: var(--muted); font: inherit; font-size: .85rem; cursor: pointer; padding: 6px 4px; }
@@ -241,7 +245,7 @@ dialog.dlg::backdrop { background: var(--scrim); }
     transform: translateY(105%); visibility: hidden; transition: transform .25s ease, visibility 0s linear .25s; }
   form.add.open { transform: none; visibility: visible; transition: transform .25s ease; }
   form.add:focus-within { box-shadow: 0 -10px 30px rgba(0,0,0,.12); }
-  .kindrow { display: none; }   /* phones choose in the + menu instead */
+  .kindrow, #cancelEdit { display: none; }   /* phones choose in the + menu and close with the X */
   .lang { position: fixed; left: 0; right: 0; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); z-index: 20; pointer-events: none; }   /* language buttons: the very bottom, under the corner buttons */
   .lang .seg { pointer-events: auto; }
   .sheet-head { display: flex; align-items: center; justify-content: space-between; }
@@ -315,6 +319,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
       <label class="rep" for="newDaily"><input type="checkbox" id="newDaily"><span data-t>Every day</span></label>
     </div>
     <button class="go" type="submit" aria-label="Add reminder" data-t-aria="Add reminder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span class="go-label" data-t>Add reminder</span></button>
+    <button type="button" class="link" id="cancelEdit" data-t hidden>Cancel</button>
   </form>
 
   <div class="controls">
@@ -461,7 +466,7 @@ const DA = {
  "New main point": "Nyt hovedpunkt",
  "New reminder": "Ny påmindelse",
  "Add to {0}…": "Tilføj til {0}…",
- "Under: {0}": "Under: {0}", "No main point": "Intet hovedpunkt",
+ "Under: {0}": "Under: {0}", "No main point": "Intet hovedpunkt", "Edit": "Ret", "Save": "Gem", "Cancel": "Annuller",
  "Mark done: {0}": "Marker som færdig: {0}",
  "Reminded {0}": "Påmindet {0}",
  "Reminder {0}": "Påmindelse {0}",
@@ -806,6 +811,7 @@ document.querySelectorAll(".field input").forEach(i => { i.addEventListener("inp
 syncEmpty();
 
 const REMIND_OPTIONS = [["0", "At due time"], ["5", "5 min before"], ["15", "15 min before"], ["30", "30 min before"], ["60", "1 hour before"], ["1440", "1 day before"], ["custom", "Pick a time…"]];
+let editId = null;   // the task being edited in the form, or null when adding a new one
 let rowSeq = 0, sheetKind = "reminder";   // "main" = a main point (title only, holds sub-points), "reminder" = the full form: date, time, reminders, every day, optionally under a main point
 function formBase() { return dueMs($("newDue").value || ($("newTime").value ? todayISO() : ""), $("newTime").value); }
 function addRemRow() {
@@ -837,8 +843,9 @@ $("addRem").onclick = addRemRow;
 function setKind(kind) {
   sheetKind = kind;
   $("addForm").classList.toggle("main", kind === "main");
+  $("addForm").classList.toggle("editing", !!editId); $("cancelEdit").hidden = !editId;
   document.querySelectorAll(".kbtn").forEach(b => b.setAttribute("aria-pressed", b.dataset.k === kind));
-  const go = document.querySelector(".go"), label = tr(kind === "main" ? "Add main point" : "Add reminder");
+  const go = document.querySelector(".go"), label = tr(editId ? "Save" : kind === "main" ? "Add main point" : "Add reminder");
   go.setAttribute("aria-label", label); go.querySelector(".go-label").textContent = label;
   render();
 }
@@ -851,6 +858,7 @@ function openSheet(kind = "main") {
   setTimeout(() => $("newText").focus(), 50);
 }
 function closeSheet() {
+  if (editId) endEdit();
   if (!$("addForm").classList.contains("open")) return;
   $("addForm").classList.remove("open"); $("scrim").hidden = true;
   document.documentElement.classList.remove("sheet-open");
@@ -858,10 +866,11 @@ function closeSheet() {
   if (isPhone()) $("fab").focus();
 }
 $("fab").onclick = () => { $("fabMenu").hidden = !$("fabMenu").hidden; };
-$("fabMenu").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; $("fabMenu").hidden = true; openSheet(b.dataset.k); };
+$("fabMenu").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; $("fabMenu").hidden = true; $("newParent").value = ""; openSheet(b.dataset.k); };
 document.addEventListener("click", (e) => { if (!e.target.closest("#fab, #fabMenu")) $("fabMenu").hidden = true; });
 $("sheetClose").onclick = closeSheet;
 $("scrim").onclick = closeSheet;
+$("cancelEdit").onclick = () => { endEdit(); if (isPhone()) closeSheet(); };
 addEventListener("keydown", (e) => { if (e.key === "Escape") closeSheet(); });
 matchMedia("(max-width: 600px)").addEventListener("change", (e) => { if (!e.matches) closeSheet(); render(); });
 
@@ -895,7 +904,7 @@ function render() {
   $("progress").style.setProperty("--p", tasks.length ? Math.round(done / tasks.length * 100) : 0);
   $("progress").setAttribute("aria-label", tr("{0} of {1} tasks done", done, tasks.length));
   $("clearDone").disabled = !tasks.some(t => t.done && t.repeat !== "daily");
-  $("sheetTitle").textContent = tr(sheetKind === "main" ? "New main point" : "New reminder") + (c ? tr(" in {0}", c.name) : "");
+  $("sheetTitle").textContent = editId ? tr("Edit") : tr(sheetKind === "main" ? "New main point" : "New reminder") + (c ? tr(" in {0}", c.name) : "");
   $("newText").placeholder = c && circles.length > 1 ? tr("Add to {0}…", c.name) : tr("What needs doing?");
   updatePerm();
 
@@ -919,14 +928,14 @@ function render() {
   const ids = new Set(tasks.map(t => t.id));
   const isSub = t => !!t.parent && ids.has(t.parent);
   const subsOf = p => tasks.filter(x => x.parent === p.id).sort(cmp);
-  const isMain = t => !isSub(t) && (t.main === true || subsOf(t).length > 0 || (t.main === undefined && !t.due && !t.time && !t.reminders.length && t.repeat !== "daily"));   // plain reminders never get a + for sub-points
+  const isMain = t => isMainPoint(c, t);
   const shown = [];
   for (const t of tasks.filter(t => !isSub(t)).sort(cmp)) {
     const ks = subsOf(t);
     if (match(t) || ks.some(match)) shown.push(t, ...ks.filter(match));
   }
-  const ps = $("newParent"), keep = ps.value;   // the form's "Under: …" list holds the open main points
-  ps.replaceChildren(new Option(tr("No main point"), ""), ...tasks.filter(t => isMain(t) && !t.done).map(t => new Option(tr("Under: {0}", t.text), t.id)));
+  const ps = $("newParent"), keep = ps.value, ed = editId ? tasks.find(x => x.id === editId) : null;   // the form's "Under: …" list holds the open main points
+  ps.replaceChildren(new Option(tr("No main point"), ""), ...(ed && tasks.some(x => x.parent === ed.id) ? [] : tasks.filter(t => isMain(t) && t.id !== editId && (!t.done || (ed && ed.parent === t.id)))).map(t => new Option(tr("Under: {0}", t.text), t.id)));
   ps.value = [...ps.options].some(o => o.value === keep) ? keep : "";
   ps.hidden = ps.options.length < 2;
 
@@ -941,9 +950,9 @@ function render() {
     box.onchange = () => save(c, t.id, { done: box.checked });
     const text = document.createElement("span");
     text.className = "text"; text.textContent = t.text; text.title = tr("Double-click to edit");
-    text.ondblclick = () => edit(c, t, text);
+    text.ondblclick = () => startEdit(c, t);
     let hold;   // phones: press and hold a task to edit it
-    text.addEventListener("touchstart", () => { hold = setTimeout(() => edit(c, t, text), 550); }, { passive: true });
+    text.addEventListener("touchstart", () => { hold = setTimeout(() => startEdit(c, t), 550); }, { passive: true });
     for (const ev of ["touchend", "touchmove", "touchcancel"]) text.addEventListener(ev, () => clearTimeout(hold), { passive: true });
     li.append(box, text);
     const meta = document.createElement("div");
@@ -1002,18 +1011,33 @@ function render() {
 }
 
 // ---------- Task actions ----------
-function edit(c, t, span) {
-  const input = document.createElement("input");
-  input.value = t.text; input.maxLength = 300; input.id = "edit-" + t.id;
-  span.replaceChildren(input); input.focus(); input.select();
-  let finished = false;
-  const finish = (keep) => {
-    if (finished) return; finished = true;
-    const v = input.value.trim();
-    if (keep && v && v !== t.text) save(c, t.id, { text: v }); else render();
-  };
-  input.onkeydown = (e) => { if (e.key === "Enter") finish(true); if (e.key === "Escape") finish(false); };
-  input.onblur = () => finish(true);
+// ---------- Editing: a task goes back into the add form, filled in ----------
+// A main point: flagged, holds sub-points, or (older tasks) just a title. A plain reminder is never one.
+function isMainPoint(c, t) {
+  if (t.parent && c.tasks.some(x => x.id === t.parent)) return false;
+  return t.main === true || c.tasks.some(x => x.parent === t.id) || (t.main === undefined && !t.due && !t.time && !t.reminders.length && t.repeat !== "daily");
+}
+function resetForm() {
+  $("newText").value = ""; $("newDue").value = ""; $("newTime").value = ""; syncEmpty();
+  $("remList").replaceChildren(); $("newDaily").checked = false; $("newParent").value = "";
+}
+function endEdit() { editId = null; resetForm(); setKind("reminder"); }
+function startEdit(c, t) {
+  editId = t.id; resetForm();
+  const bare = isMainPoint(c, t) && !t.due && !t.time && !t.reminders.length && t.repeat !== "daily";   // a bare main point only has a title to edit
+  const kind = bare ? "main" : "reminder";
+  if (isPhone()) openSheet(kind); else { setKind(kind); $("addForm").scrollIntoView({ behavior: "smooth", block: "center" }); }
+  $("newText").value = t.text; $("newDue").value = t.due || ""; $("newTime").value = t.time || "";
+  $("newDaily").checked = t.repeat === "daily";
+  for (const r of t.reminders) {
+    addRemRow();
+    const row = $("remList").lastElementChild, sel = row.querySelector("select"), at = row.querySelector("input");
+    sel.value = typeof r.offset === "number" && [...sel.options].some(o => o.value === String(r.offset)) ? String(r.offset) : "custom";   // "N min before" rows stay relative, the rest become a picked time
+    sel.onchange();
+    if (sel.value === "custom") at.value = toLocalInput(r.at);
+  }
+  $("newParent").value = t.parent || "";
+  syncEmpty(); $("newText").focus();
 }
 // A main point is done exactly when all its sub-points are done (checked whenever a sub-point changes)
 function syncParent(c, id) {
@@ -1062,6 +1086,18 @@ $("addForm").onsubmit = (e) => {
     }
   }
 
+  if (editId) {   // editing: write the form back into the task instead of making a new one
+    const old = c.tasks.find(x => x.id === editId), was = old && old.parent;
+    const parent = plain ? (was || "") : $("newParent").value;
+    if (old) {
+      save(c, editId, { text, due, time, reminders, repeat: daily ? "daily" : "", parent });
+      if (was && was !== parent) syncParent(c, was);   // the old main point may now be finished
+    }
+    if (reminders.some(r => r.at < Date.now())) $("note").textContent = tr("A reminder time has already passed, so it shows right away.");
+    if (reminders.length) askPermission();
+    endEdit(); if (isPhone()) closeSheet();
+    return;
+  }
   const t = { id: newId(), text, done: false, due, time, created: Date.now(), reminders };
   if (daily) t.repeat = "daily";
   t.main = plain;
@@ -1070,8 +1106,7 @@ $("addForm").onsubmit = (e) => {
   if (t.parent) syncParent(c, t.parent);
   render();
   putTask(c, t).catch(persistFail);
-  $("newText").value = ""; $("newDue").value = ""; $("newTime").value = ""; syncEmpty();
-  $("remList").replaceChildren(); $("newDaily").checked = false;
+  resetForm();
   if (reminders.some(r => r.at < Date.now())) $("note").textContent = tr("A reminder time has already passed, so it shows right away.");
   if (reminders.length) askPermission();
   if (isPhone()) closeSheet(); else $("newText").focus();
