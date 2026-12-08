@@ -206,7 +206,7 @@ dialog.dlg::backdrop { background: var(--scrim); }
 
 /* Phone: a + button in the bottom-right corner opens the add form as a bottom sheet; bigger touch targets; 16px inputs so iOS doesn't zoom */
 @media (max-width: 600px) {
-  .wrap { padding-block: 28px calc(110px + env(safe-area-inset-bottom, 0px)); gap: 22px; }
+  .wrap { padding-block: 28px calc(162px + env(safe-area-inset-bottom, 0px)); gap: 22px; }
   .brand { margin-bottom: 10px; }
   .clock { font-size: clamp(3rem, 14vw, 4rem); }
   .ring { width: 64px; height: 64px; }
@@ -215,21 +215,21 @@ dialog.dlg::backdrop { background: var(--scrim); }
   .cchip { padding: 8px 16px; font-size: .9rem; }
 
   .fab { display: grid; place-items: center; position: fixed; z-index: 20;
-    right: max(18px, calc(env(safe-area-inset-right, 0px) + 12px)); bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+    right: max(18px, calc(env(safe-area-inset-right, 0px) + 12px)); bottom: calc(70px + env(safe-area-inset-bottom, 0px));
     width: 60px; height: 60px; border: 1.5px solid var(--edge); border-radius: 20px; background: var(--faint); color: var(--fg); cursor: pointer;
     box-shadow: 0 6px 20px rgba(15,18,24,.25); transition: transform .15s; }
   .fab:active { transform: scale(.94); }
   .fab svg { width: 26px; height: 26px; }
   /* Circles button: same size as the +, bottom-left; the label is hidden (aria-label keeps it readable) */
-  .cmanage { position: fixed; z-index: 20; left: max(18px, calc(env(safe-area-inset-left, 0px) + 12px)); bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+  .cmanage { position: fixed; z-index: 20; left: max(18px, calc(env(safe-area-inset-left, 0px) + 12px)); bottom: calc(70px + env(safe-area-inset-bottom, 0px));
     width: 60px; height: 60px; padding: 0; justify-content: center; border-style: solid; border-color: var(--edge); border-radius: 20px; background: var(--faint); color: var(--fg); font-size: 0;
     box-shadow: 0 6px 20px rgba(15,18,24,.25); }
   .cmanage svg { width: 26px; height: 26px; }
-  .fabmenu:not([hidden]) { display: flex; flex-direction: column; gap: 8px; position: fixed; z-index: 20; right: max(18px, calc(env(safe-area-inset-right, 0px) + 12px)); bottom: calc(90px + env(safe-area-inset-bottom, 0px)); }
+  .fabmenu:not([hidden]) { display: flex; flex-direction: column; gap: 8px; position: fixed; z-index: 20; right: max(18px, calc(env(safe-area-inset-right, 0px) + 12px)); bottom: calc(142px + env(safe-area-inset-bottom, 0px)); }
   .fabmenu button { border: 1.5px solid var(--edge); background: var(--faint); color: var(--fg); font: inherit; border-radius: 14px; padding: 12px 18px; text-align: left; white-space: nowrap; cursor: pointer; box-shadow: 0 6px 20px rgba(15,18,24,.25); }
   /* Next reminder: fills the gap between the two corner buttons (hidden when no reminder is coming) */
   .next:not([hidden]) { display: flex; flex-direction: column; justify-content: center; gap: 2px; position: fixed; z-index: 20; left: 92px; right: 92px; height: 60px;
-    bottom: calc(18px + env(safe-area-inset-bottom, 0px)); padding: 0 14px; border: 1.5px solid var(--faint); border-radius: 20px; background: var(--bg); overflow: hidden; }
+    bottom: calc(70px + env(safe-area-inset-bottom, 0px)); padding: 0 14px; border: 1.5px solid var(--faint); border-radius: 20px; background: var(--bg); overflow: hidden; }
   .next small { color: var(--muted); font-size: .72rem; }
   .next span { font-size: .88rem; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .scrim { display: block; position: fixed; inset: 0; z-index: 21; background: var(--scrim); }
@@ -242,6 +242,8 @@ dialog.dlg::backdrop { background: var(--scrim); }
   form.add.open { transform: none; visibility: visible; transition: transform .25s ease; }
   form.add:focus-within { box-shadow: 0 -10px 30px rgba(0,0,0,.12); }
   .kindrow { display: none; }   /* phones choose in the + menu instead */
+  .lang { position: fixed; left: 0; right: 0; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); z-index: 20; pointer-events: none; }   /* language buttons: the very bottom, under the corner buttons */
+  .lang .seg { pointer-events: auto; }
   .sheet-head { display: flex; align-items: center; justify-content: space-between; }
   .sheet-head strong { font-weight: 600; font-size: 1.05rem; }
   #newText { flex: none; font-size: 16px; padding: 12px 14px; background: var(--bg); border-radius: 12px; }
