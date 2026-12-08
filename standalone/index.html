@@ -110,7 +110,7 @@ form.add:focus-within { box-shadow: var(--shadow), 0 0 0 2px var(--accent); }
 .go:hover { transform: translateY(-1px); }
 .go svg { width: 18px; height: 18px; }
 .go-label { display: none; }
-.fab, .scrim { display: none; }
+.fab, .scrim, .next { display: none; }
 
 .daily { display: inline-flex; align-items: center; gap: 3px; font-family: var(--mono); font-size: .7rem; color: var(--muted); white-space: nowrap; }
 .daily svg { width: 12px; height: 12px; }
@@ -208,6 +208,11 @@ dialog.dlg::backdrop { background: var(--scrim); }
     width: 60px; height: 60px; padding: 0; justify-content: center; border-style: solid; border-radius: 20px; background: var(--bg); color: var(--fg); font-size: 0;
     box-shadow: 0 6px 20px rgba(15,18,24,.25); }
   .cmanage svg { width: 26px; height: 26px; }
+  /* Next reminder: fills the gap between the two corner buttons (hidden when no reminder is coming) */
+  .next:not([hidden]) { display: flex; flex-direction: column; justify-content: center; gap: 2px; position: fixed; z-index: 20; left: 92px; right: 92px; height: 60px;
+    bottom: calc(18px + env(safe-area-inset-bottom, 0px)); padding: 0 14px; border: 1.5px solid var(--faint); border-radius: 20px; background: var(--bg); overflow: hidden; }
+  .next small { color: var(--muted); font-size: .72rem; }
+  .next span { font-size: .88rem; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .scrim { display: block; position: fixed; inset: 0; z-index: 21; background: var(--scrim); }
 
   form.add { position: fixed; left: 0; right: 0; bottom: 0; z-index: 22; flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: 10px;
@@ -297,6 +302,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   <div class="note" id="note" role="status">Loading…</div>
 </div>
 <button class="fab" id="fab" type="button" aria-label="New task" aria-controls="addForm" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+<div class="next" id="next" hidden><small id="nextIn"></small><span id="nextText"></span></div>
 <div class="scrim" id="scrim" hidden></div>
 <div class="toast" id="toast" role="alert" hidden><span><b>Reminder</b><span id="toastText"></span></span><button type="button" id="toastClose">Dismiss</button></div>
 
@@ -530,6 +536,12 @@ function fmtRemind(ms) {
   const d = new Date(ms), t = d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
   return toLocalInput(ms).slice(0, 10) === todayISO() ? t : d.toLocaleDateString(undefined, { month: "short", day: "numeric" }) + ", " + t;
 }
+function fmtIn(ms) {
+  const min = Math.max(1, Math.ceil((ms - Date.now()) / 60000));
+  if (min < 60) return "in " + min + " min";
+  if (min < 1440) return "in " + Math.floor(min / 60) + " h" + (min % 60 ? " " + (min % 60) + " min" : "");
+  return fmtRemind(ms);
+}
 function isLate(t) {
   if (!t.due || t.done) return false;
   if (!t.time) return t.due < todayISO();
@@ -704,6 +716,12 @@ function render() {
     : !c.loaded ? "Loading " + c.name + "…"
     : c.offline ? "Offline. Changes sync when you're back online."
     : "Synced. Everyone with this circle's code sees the same list.";
+
+  // Next reminder across all circles (shown on phones only, via CSS)
+  let nx;
+  for (const k of circles) if (k.loaded) for (const t of k.tasks) for (const r of pending(k, t)) if (r.at > Date.now() && (!nx || r.at < nx.at)) nx = { t, at: r.at };
+  $("next").hidden = !nx;
+  if (nx) { $("nextIn").textContent = "Next · " + fmtIn(nx.at); $("nextText").textContent = nx.t.text; }
 
   const shown = tasks
     .filter(t => filter === "all" || (filter === "done") === !!t.done)
