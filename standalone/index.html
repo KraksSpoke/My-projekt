@@ -53,8 +53,11 @@ header { display: flex; align-items: center; justify-content: space-between; gap
 .date { color: var(--muted); margin-top: 10px; font-size: .95rem; }
 
 .side { flex: none; display: flex; flex-direction: column; align-items: center; gap: 8px; }
-.dys { border: 1.5px solid var(--edge); background: var(--faint); color: var(--fg); font: inherit; font-size: .8rem; font-weight: 600; border-radius: 999px; padding: 3px 14px; cursor: pointer; }
+.dys { width: 80px; display: flex; flex-direction: column; align-items: center; gap: 1px; border: 1.5px solid var(--edge); background: var(--faint); color: var(--fg); font: inherit; line-height: 1.15; border-radius: 12px; padding: 4px 4px 5px; cursor: pointer; }
+.dys b { font-size: 1rem; font-weight: 700; }
+.dys small { font-size: .62rem; text-align: center; }
 .dys[aria-pressed="true"] { border-color: var(--fg); }
+.dys[aria-pressed="true"] small::before { content: "✓ "; }   /* shows it is on */
 .ring { --p: 0; flex: none; width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center;
   background: conic-gradient(var(--accent) calc(var(--p) * 1%), var(--faint) 0); }
 .ring > div { width: 64px; height: 64px; border-radius: 50%; background: var(--bg); display: grid; place-content: center; text-align: center;
@@ -134,8 +137,9 @@ form.add.main .when, form.add.main .remind, form.add.main #newParent { display: 
 
 .controls { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 .seg { display: inline-flex; padding: 3px; background: var(--faint); border-radius: 10px; }
-.chip { border: 0; background: transparent; color: var(--muted); border-radius: 8px; padding: 6px 14px; font: inherit; font-size: .85rem; cursor: pointer; transition: color .15s, background .15s; }
-.chip[aria-pressed="true"] { background: var(--surface); color: var(--fg); font-weight: 500; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+.kindrow { flex-basis: 100%; padding-top: 2px; }
+.chip, .kbtn { border: 0; background: transparent; color: var(--muted); border-radius: 8px; padding: 6px 14px; font: inherit; font-size: .85rem; cursor: pointer; transition: color .15s, background .15s; }
+.chip[aria-pressed="true"], .kbtn[aria-pressed="true"] { background: var(--surface); color: var(--fg); font-weight: 500; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
 .link { border: 0; background: none; color: var(--muted); font: inherit; font-size: .85rem; cursor: pointer; padding: 6px 4px; }
 .link:hover:not(:disabled) { color: var(--late); }
 .link:disabled { opacity: .35; cursor: default; }
@@ -235,6 +239,7 @@ dialog.dlg::backdrop { background: var(--scrim); }
     transform: translateY(105%); visibility: hidden; transition: transform .25s ease, visibility 0s linear .25s; }
   form.add.open { transform: none; visibility: visible; transition: transform .25s ease; }
   form.add:focus-within { box-shadow: 0 -10px 30px rgba(0,0,0,.12); }
+  .kindrow { display: none; }   /* phones choose in the + menu instead */
   .sheet-head { display: flex; align-items: center; justify-content: space-between; }
   .sheet-head strong { font-weight: 600; font-size: 1.05rem; }
   #newText { flex: none; font-size: 16px; padding: 12px 14px; background: var(--bg); border-radius: 12px; }
@@ -279,7 +284,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     </div>
     <div class="side">
       <div class="ring" id="progress" role="img" aria-label="Progress"><div><span><b id="doneCount">0</b></span><span>of <span id="totalCount">0</span></span></div></div>
-      <button class="dys" id="dys" type="button" aria-pressed="false" aria-label="Dyslexia-friendly font" title="Dyslexia-friendly font (OpenDyslexic)">Aa</button>
+      <button class="dys" id="dys" type="button" aria-pressed="false" title="Dyslexia-friendly font (OpenDyslexic)"><b>Aa</b><small>Dyslexia font</small></button>
     </div>
   </header>
 
@@ -290,6 +295,10 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
       <strong id="sheetTitle">New task</strong>
       <button type="button" class="sheet-close" id="sheetClose" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
+    <div class="kindrow"><div class="seg" role="group" aria-label="What to add">
+      <button type="button" class="kbtn" data-k="main" aria-pressed="false">Main point</button>
+      <button type="button" class="kbtn" data-k="reminder" aria-pressed="true">Reminder</button>
+    </div></div>
     <input type="text" id="newText" placeholder="What needs doing?" aria-label="New task" maxlength="300">
     <div class="when">
       <label class="field" data-label="Date"><input type="date" id="newDue" aria-label="Due date (optional)"></label>
@@ -301,7 +310,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
       <button type="button" class="add-rem" id="addRem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>Add reminder</button>
       <label class="rep" for="newDaily"><input type="checkbox" id="newDaily">Every day</label>
     </div>
-    <button class="go" type="submit" aria-label="Add task"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span class="go-label">Add task</span></button>
+    <button class="go" type="submit" aria-label="Add reminder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span class="go-label">Add reminder</span></button>
   </form>
 
   <div class="controls">
@@ -657,7 +666,7 @@ document.querySelectorAll(".field input").forEach(i => { i.addEventListener("inp
 syncEmpty();
 
 const REMIND_OPTIONS = [["0", "At due time"], ["5", "5 min before"], ["15", "15 min before"], ["30", "30 min before"], ["60", "1 hour before"], ["1440", "1 day before"], ["custom", "Pick a time…"]];
-let rowSeq = 0, sheetKind = "main";   // "main" = a main point (title only, holds sub-points), "reminder" = the full form: date, time, reminders, every day, optionally under a main point
+let rowSeq = 0, sheetKind = "reminder";   // "main" = a main point (title only, holds sub-points), "reminder" = the full form: date, time, reminders, every day, optionally under a main point
 function formBase() { return dueMs($("newDue").value || ($("newTime").value ? todayISO() : ""), $("newTime").value); }
 function addRemRow() {
   const n = ++rowSeq;
@@ -684,13 +693,18 @@ function addRemRow() {
 $("addRem").onclick = addRemRow;
 
 // ---------- Phone: the + button opens the form as a bottom sheet ----------
-function openSheet(kind = "main") {
+// Main point / Reminder: the + menu on phones, the two buttons above the form on wide screens
+function setKind(kind) {
   sheetKind = kind;
   $("addForm").classList.toggle("main", kind === "main");
-
+  document.querySelectorAll(".kbtn").forEach(b => b.setAttribute("aria-pressed", b.dataset.k === kind));
   const go = document.querySelector(".go"), label = kind === "main" ? "Add main point" : "Add reminder";
   go.setAttribute("aria-label", label); go.querySelector(".go-label").textContent = label;
   render();
+}
+document.querySelectorAll(".kbtn").forEach(b => b.onclick = () => setKind(b.dataset.k));
+function openSheet(kind = "main") {
+  setKind(kind);
   $("addForm").classList.add("open"); $("scrim").hidden = false;
   document.documentElement.classList.add("sheet-open");
   $("fab").setAttribute("aria-expanded", "true");
@@ -824,7 +838,7 @@ function render() {
     if (!isSub(t) && !t.done) {
       const add = document.createElement("button");
       add.type = "button"; add.className = "addsub"; add.innerHTML = PLUS; add.setAttribute("aria-label", "Add a sub-point to: " + t.text);
-      add.onclick = () => { $("newParent").value = t.id; if (isPhone()) openSheet("reminder"); else $("newText").focus(); };
+      add.onclick = () => { $("newParent").value = t.id; if (isPhone()) openSheet("reminder"); else { setKind("reminder"); $("newText").focus(); } };
       li.append(add);
     }
     const del = document.createElement("button");
@@ -889,7 +903,7 @@ $("addForm").onsubmit = (e) => {
   const text = $("newText").value.trim();
   if (!text) { $("newText").focus(); return; }
   if (!c || !c.loaded) return;
-  const plain = sheetKind === "main" && $("addForm").classList.contains("open");   // a main point on the phone sheet: only the title (the wide-screen form always has every field)
+  const plain = sheetKind === "main";   // a main point: only the title (the hidden fields may still hold old input)
   const time = plain ? "" : $("newTime").value || "";
   const daily = !plain && $("newDaily").checked;
   const due = plain ? "" : $("newDue").value || (time || daily ? todayISO() : "");   // a time with no date, or a daily task, starts today
