@@ -5,41 +5,35 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Tickbox</title>
 <meta name="description" content="A simple to-do list with due dates, reminders and shared circles.">
-<meta name="theme-color" content="#f4f5f8" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0b0d12" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#161F39">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Tickbox">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Arimo:wght@400;700&family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@300;400&display=swap">
 <style>
 /* Layout: one quiet column — large clock with a progress ring, a row of circles, an add form (a bottom sheet behind a + button on phones), a segmented filter, a borderless list */
 :root {
-  --bg: #f4f5f8;
-  --surface: #ffffff;
-  --fg: #0f1218;
-  --muted: #7a8194;
-  --faint: #e6e8ee;
-  --accent: #4f46e5;
-  --late: #d1433f;
-  --shadow: 0 1px 2px rgba(15,18,24,.04), 0 8px 24px rgba(15,18,24,.06);
-  --scrim: rgba(15,18,24,.35);
+  /* One dark theme: #161F39 page, #1F1639 cards, #163039 lines and tracks, white text */
+  --bg: #161F39;
+  --surface: #1F1639;
+  --fg: #ffffff;
+  --muted: #ffffff;
+  --faint: #163039;
+  --accent: #ffffff;
+  --late: #ff7a73;
+  --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.35);
+  --scrim: rgba(0,0,0,.55);
   --sans: "Geist", "Segoe UI", system-ui, sans-serif;
   --mono: "Geist Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  color-scheme: dark;
 }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --bg: #0b0d12; --surface: #151821; --fg: #eceef4; --muted: #8189a0; --faint: #242936;
-  --accent: #8b85ff; --late: #ff7a73; --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.35); --scrim: rgba(0,0,0,.55); color-scheme: dark } }
-:root[data-theme="dark"] {
-  --bg: #0b0d12; --surface: #151821; --fg: #eceef4; --muted: #8189a0; --faint: #242936;
-  --accent: #8b85ff; --late: #ff7a73; --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.35); --scrim: rgba(0,0,0,.55); color-scheme: dark }
-
 * { box-sizing: border-box; }
-:root { color-scheme: light; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+:root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
 [hidden] { display: none !important; }
 body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--sans); font-size: 15px; line-height: 1.45; -webkit-font-smoothing: antialiased; }
 .wrap { max-width: 560px; margin: 0 auto; padding-block: 56px 72px;
