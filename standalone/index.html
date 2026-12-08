@@ -565,6 +565,7 @@ function rollover() {
         else if (r.clock) r.at = dueMs(t.due, r.clock);
       }
       putTask(c, t).catch(persistFail);
+      if (t.parent) syncParent(c, t.parent);
     }
   }
 }
@@ -828,15 +829,26 @@ function edit(c, t, span) {
   input.onkeydown = (e) => { if (e.key === "Enter") finish(true); if (e.key === "Escape") finish(false); };
   input.onblur = () => finish(true);
 }
+// A main point is done exactly when all its sub-points are done (checked whenever a sub-point changes)
+function syncParent(c, id) {
+  const p = c.tasks.find(x => x.id === id); if (!p) return;
+  const ks = c.tasks.filter(x => x.parent === id);
+  if (!ks.length || p.done === ks.every(k => k.done)) return;
+  p.done = !p.done; putTask(c, p).catch(persistFail);
+}
 function save(c, id, patch) {
   const t = c.tasks.find(x => x.id === id); if (!t) return;
-  Object.assign(t, patch); render();
+  Object.assign(t, patch);
+  if (t.parent) syncParent(c, t.parent);
+  render();
   putTask(c, t).catch(persistFail);
 }
-function removeTask(c, id) {
+function removeTask(c, id, cascade) {
   const t = c.tasks.find(x => x.id === id);
-  for (const k of c.tasks.filter(x => x.parent === id)) removeTask(c, k.id);   // a main point takes its sub-points with it
-  c.tasks = c.tasks.filter(x => x.id !== id); render();
+  for (const k of c.tasks.filter(x => x.parent === id)) removeTask(c, k.id, true);   // a main point takes its sub-points with it
+  c.tasks = c.tasks.filter(x => x.id !== id);
+  if (t && t.parent && !cascade) syncParent(c, t.parent);   // not while the main point itself is being deleted
+  render();
   if (t) delTask(c, t).catch(persistFail);
 }
 
@@ -865,7 +877,9 @@ $("addForm").onsubmit = (e) => {
   const t = { id: newId(), text, done: false, due, time, created: Date.now(), reminders };
   if (daily) t.repeat = "daily";
   if ($("newParent").value) t.parent = $("newParent").value;
-  c.tasks.push(t); $("newParent").value = ""; render();
+  c.tasks.push(t); $("newParent").value = "";
+  if (t.parent) syncParent(c, t.parent);
+  render();
   putTask(c, t).catch(persistFail);
   $("newText").value = ""; $("newDue").value = ""; $("newTime").value = ""; syncEmpty();
   $("remList").replaceChildren(); $("newDaily").checked = false;
