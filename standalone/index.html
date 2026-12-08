@@ -461,7 +461,7 @@ const DA = {
  "New main point": "Nyt hovedpunkt",
  "New reminder": "Ny påmindelse",
  "Add to {0}…": "Tilføj til {0}…",
- "Under: {0}": "Under: {0}",
+ "Under: {0}": "Under: {0}", "No main point": "Intet hovedpunkt",
  "Mark done: {0}": "Marker som færdig: {0}",
  "Reminded {0}": "Påmindet {0}",
  "Reminder {0}": "Påmindelse {0}",
@@ -586,7 +586,7 @@ async function initFirebase() {
 
 // ---------- State ----------
 // A circle: { code, name, id, key, tasks: [...], loaded, offline, error, unsub }
-// A task:   { id, text, done, due, time, created, repeat?, parent? (id of its main point), reminders: [{ at, offset, clock }] }
+// A task:   { id, text, done, due, time, created, repeat?, parent? (id of its main point), main? (true = main point, false = plain reminder), reminders: [{ at, offset, clock }] }
 const CIRCLES_KEY = "tickbox-circles", CURRENT_KEY = "tickbox-current", NOTIFIED_KEY = "tickbox-notified", LEGACY_KEY = "tickbox-tasks";
 const localKey = (c) => "tickbox-c-" + c.id;
 let circles = [];
@@ -612,7 +612,7 @@ function migrateTask(c, t) {
   return t;
 }
 const taskBody = (t) => ({ text: t.text, done: !!t.done, due: t.due || "", time: t.time || "", created: t.created || Date.now(),
-  repeat: t.repeat || "", parent: t.parent || "", reminders: (t.reminders || []).map(r => ({ at: r.at, offset: typeof r.offset === "number" ? r.offset : null, clock: r.clock || "" })) });
+  repeat: t.repeat || "", parent: t.parent || "", ...(t.main === undefined ? {} : { main: !!t.main }), reminders: (t.reminders || []).map(r => ({ at: r.at, offset: typeof r.offset === "number" ? r.offset : null, clock: r.clock || "" })) });
 
 // ---------- Storage: Firebase when set up, otherwise this device ----------
 function openCircle(c) {
@@ -919,13 +919,14 @@ function render() {
   const ids = new Set(tasks.map(t => t.id));
   const isSub = t => !!t.parent && ids.has(t.parent);
   const subsOf = p => tasks.filter(x => x.parent === p.id).sort(cmp);
+  const isMain = t => !isSub(t) && (t.main === true || subsOf(t).length > 0 || (t.main === undefined && !t.due && !t.time && !t.reminders.length && t.repeat !== "daily"));   // plain reminders never get a + for sub-points
   const shown = [];
   for (const t of tasks.filter(t => !isSub(t)).sort(cmp)) {
     const ks = subsOf(t);
     if (match(t) || ks.some(match)) shown.push(t, ...ks.filter(match));
   }
   const ps = $("newParent"), keep = ps.value;   // the form's "Under: …" list holds the open main points
-  ps.replaceChildren(new Option(tr("New main point"), ""), ...tasks.filter(t => !isSub(t) && !t.done).map(t => new Option(tr("Under: {0}", t.text), t.id)));
+  ps.replaceChildren(new Option(tr("No main point"), ""), ...tasks.filter(t => isMain(t) && !t.done).map(t => new Option(tr("Under: {0}", t.text), t.id)));
   ps.value = [...ps.options].some(o => o.value === keep) ? keep : "";
   ps.hidden = ps.options.length < 2;
 
@@ -975,7 +976,7 @@ function render() {
       meta.append(n);
     }
     if (meta.childElementCount) li.append(meta);
-    if (!isSub(t) && !t.done) {
+    if (isMain(t) && !t.done) {
       const add = document.createElement("button");
       add.type = "button"; add.className = "addsub"; add.innerHTML = PLUS; add.setAttribute("aria-label", tr("Add a sub-point to: {0}", t.text));
       add.onclick = () => { $("newParent").value = t.id; if (isPhone()) openSheet("reminder"); else { setKind("reminder"); $("newText").focus(); } };
@@ -1063,6 +1064,7 @@ $("addForm").onsubmit = (e) => {
 
   const t = { id: newId(), text, done: false, due, time, created: Date.now(), reminders };
   if (daily) t.repeat = "daily";
+  t.main = plain;
   if (!plain && $("newParent").value) t.parent = $("newParent").value;
   c.tasks.push(t); $("newParent").value = "";
   if (t.parent) syncParent(c, t.parent);
